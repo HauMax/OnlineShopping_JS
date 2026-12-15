@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Shopping v4.0 — каталог, корзина, кабинет, банк</title>
+<meta name="description" content="Учебный проект: каталог, корзина, кабинет, банковский модуль (Debit/Credit) и настоящий вход через Google OAuth 2.0 (Google Cloud Console). HTML/CSS/JS/DOM/localStorage.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="bg__aurora"></div>
+  <div class="bg__grid"></div>
+  <div class="bg__grain"></div>
+</div>
+
+<header class="topbar">
+  <div class="topbar__inner">
+    <button class="brand" data-nav="catalog" aria-label="На главную — каталог">
+      <svg class="brand__icon" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8h13l-1 12.5a1.5 1.5 0 0 1-1.5 1.4H8a1.5 1.5 0 0 1-1.5-1.4L5.5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4" stroke="#fbbf24"/></svg>
+      <span class="brand__text">ONLINE&nbsp;SHOPPING</span>
+      <span class="brand__ver">v4.0</span>
+    </button>
+
+    <nav class="nav" aria-label="Разделы">
+      <button class="nav__btn is-active" data-nav="catalog"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Каталог</button>
+      <button class="nav__btn" data-nav="cart"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.3h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"/><circle cx="9.5" cy="20.5" r="1.3"/><circle cx="17.5" cy="20.5" r="1.3"/></svg>Корзина <span class="nav__badge is-zero" id="cart-badge">0</span></button>
+      <button class="nav__btn" data-nav="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>Кабинет</button>
+      <button class="nav__btn" data-nav="bank"><svg viewBox="0 0 24 24"><path d="m3 9 9-5.5L21 9M4.5 9v10M9.5 9v10M14.5 9v10M19.5 9v10M3 19h18M3 21.5h18"/></svg>Банк</button>
+      <button class="nav__btn" data-nav="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>История</button>
+    </nav>
+
+    <button class="fxchip" id="btn-fx" aria-pressed="true" title="Отключить анимации (для слабых ПК)">
+      <svg viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.5l-1.8-5.9L4.5 10.8 10.2 9 12 3.5Z"/><path d="M19 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg>
+      <span class="fxchip__label" id="fx-label">Эффекты: вкл</span>
+    </button>
+
+    <button class="userchip" id="user-chip" title="Личный кабинет">
+      <span class="userchip__dot" id="user-chip-dot"></span>
+      <span id="user-chip-label">Гость</span>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ================= КАТАЛОГ ================= -->
+  <section class="view is-active" id="view-catalog">
+    <div class="view-head">
+      <div>
+        <h1 class="view-head__title">Каталог товаров<span class="view-head__bar"></span></h1>
+        <p class="view-head__sub">Единый источник данных — <code>products.json</code> <span class="status status--loading" id="catalog-status"><i></i>загрузка…</span></p>
+      </div>
+      <div class="counter" id="counter">Всего товаров: 0</div>
+    </div>
+
+    <div class="card controls">
+      <div class="controls__row">
+        <span class="controls__label">Категория</span>
+        <div class="controls__chips">
+          <button class="chip-cat is-active" id="btn-all"><span class="dot dot--all"></span>Все товары <b data-count="Все товары">0</b></button>
+          <button class="chip-cat" id="btn-electronics"><span class="dot dot--cyan"></span>Электроника <b data-count="Электроника">0</b></button>
+          <button class="chip-cat" id="btn-clothes"><span class="dot dot--magenta"></span>Одежда <b data-count="Одежда">0</b></button>
+          <button class="chip-cat" id="btn-home"><span class="dot dot--lime"></span>Дом <b data-count="Дом">0</b></button>
+        </div>
+      </div>
+      <div class="controls__row">
+        <label class="controls__label" for="search-input">Поиск</label>
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input class="input search__input" id="search-input" type="text" placeholder="лампа, футболка…" autocomplete="off">
+        </div>
+        <span class="controls__label controls__label--inline">Цена, ₽</span>
+        <input class="input input--small" id="price-min" type="number" min="0" placeholder="от" aria-label="Цена от">
+        <span class="controls__dash">—</span>
+        <input class="input input--small" id="price-max" type="number" min="0" placeholder="до" aria-label="Цена до">
+        <button class="btn btn--primary btn--sm" id="btn-apply">Применить</button>
+        <button class="btn btn--ghost btn--sm" id="btn-reset">Сбросить фильтры</button>
+      </div>
+      <div class="controls__row">
+        <span class="controls__label">Сортировка</span>
+        <button class="btn btn--sm" id="btn-sort-asc">↑ По возрастанию</button>
+        <button class="btn btn--sm" id="btn-sort-desc">↓ По убыванию</button>
+        <span class="controls__spacer"></span>
+        <label class="controls__label controls__label--inline" for="product-id-input">ID товара</label>
+        <input class="input input--small" id="product-id-input" type="text" inputmode="numeric" placeholder="1–9" autocomplete="off">
+        <button class="btn btn--sm" id="btn-show-details">Подробнее</button>
+      </div>
+    </div>
+
+    <div class="grid" id="catalog-grid"></div>
+
+    <div class="load-error" id="catalog-error" hidden>
+      <div class="load-error__icon">⚠️</div>
+      <h2>Каталог не загрузился</h2>
+      <p id="catalog-error-text">Не удалось получить products.json.</p>
+      <button class="btn btn--primary" id="btn-retry">↻ Повторить загрузку</button>
+    </div>
+  </section>
+
+  <!-- ================= КОРЗИНА ================= -->
+  <section class="view" id="view-cart">
+    <div class="view-head">
+      <div>
+        <h1 class="view-head__title">Корзина<span class="view-head__bar"></span></h1>
+        <p class="view-head__sub">Цены берутся из каталога. Корзина хранится в <code>os_cart</code>.</p>
+      </div>
+    </div>
+    <div class="card cart-list" id="cart-items"></div>
+    <div class="card cart-summary">
+      <div class="cart-stats">
+        <div class="stat"><span class="stat__label">Позиций</span><span class="stat__value" id="cart-positions">0</span></div>
+        <div class="stat"><span class="stat__label">Единиц</span><span class="stat__value" id="cart-units">0</span></div>
+        <div class="stat"><span class="stat__label">Итого</span><span class="stat__value stat__value--total" id="cart-total">0 ₽</span></div>
+      </div>
+      <div class="cart-summary__actions">
+        <button class="btn btn--danger" id="btn-clear-cart">Очистить корзину</button>
+        <button class="btn btn--primary btn--lg" id="btn-checkout">Оформить заказ →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHECKOUT ================= -->
+  <section class="view" id="view-checkout">
+    <div class="view-head">
+      <div>
+        <h1 class="view-head__title">Оформление заказа<span class="view-head__bar"></span></h1>
+        <p class="view-head__sub"><span class="demo-chip">DEMO</span> Заказ создаётся со статусом <code>DEMO_CREATED</code>, оплата — позже, через Банк.</p>
+      </div>
+    </div>
+
+    <div class="checkout" id="checkout-body">
+      <form class="card checkout__form" id="checkout-form" novalidate>
+        <h2 class="card__title">Данные получателя</h2>
+        <div class="field">
+          <label class="field__label" for="recipient-name">Имя получателя <b>*</b></label>
+          <input class="input" id="recipient-name" type="text" autocomplete="name">
+          <span class="field__hint">Минимум 2 символа после trim().</span>
+        </div>
+        <div class="field">
+          <label class="field__label" for="delivery-address">Адрес доставки <b>*</b></label>
+          <input class="input" id="delivery-address" type="text" placeholder="ул. Учебная, д. 4, кв. 2" autocomplete="street-address">
+          <span class="field__hint">Вымышленный адрес, минимум 5 символов.</span>
+        </div>
+        <div class="field">
+          <span class="field__label">Способ оплаты <b>*</b></span>
+          <div class="pay-grid">
+            <label class="pay pay--debit">
+              <input type="radio" name="payment" value="Debit">
+              <span class="pay__card">
+                <span class="pay__icon"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.1M18 12h.1"/></svg></span>
+                <span class="pay__name">Debit</span>
+                <span class="pay__sub">Собственные средства ✓</span>
+                <span class="pay__check">✓</span>
+              </span>
+            </label>
+            <label class="pay pay--credit">
+              <input type="radio" name="payment" value="Credit">
+              <span class="pay__card">
+                <span class="pay__icon"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h5"/></svg></span>
+                <span class="pay__name">Credit</span>
+                <span class="pay__sub">Кредитные средства ✓</span>
+                <span class="pay__check">✓</span>
+              </span>
+            </label>
+          </div>
+          <span class="field__hint">По умолчанию ничего не выбрано. Списание произойдёт при нажатии «Оплатить» в истории заказов.</span>
+        </div>
+        <div class="form-error" id="checkout-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+        <div class="checkout__actions">
+          <button class="btn btn--ghost" type="button" id="btn-back-cart">← Назад в корзину</button>
+          <button class="btn btn--primary btn--lg" type="submit" id="btn-confirm">Подтвердить заказ</button>
+        </div>
+      </form>
+
+      <aside class="card checkout__summary">
+        <h2 class="card__title">Ваш заказ <span class="muted" id="checkout-count" style="font-size:13px;font-weight:600"></span></h2>
+        <div class="co-items" id="checkout-items"></div>
+        <div class="co-total"><span>Предварительный итог</span><strong id="checkout-total">0 ₽</strong></div>
+        <p class="checkout__note">При подтверждении сумма заново считается по ценам каталога. Заказ создаётся без списания; оплата выполняется в истории заказов через учебный Банк.</p>
+      </aside>
+    </div>
+
+    <div class="card success" id="checkout-success" hidden>
+      <svg class="success__check" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M14 27l8 8 16-17"/></svg>
+      <h2 class="success__title">Заказ <span id="success-number">№1</span> оформлен</h2>
+      <div class="success__meta">
+        <strong id="success-total">0 ₽</strong>
+        <span class="badge badge--debit" id="success-payment">Debit</span>
+        <span class="badge badge--status"><i></i>DEMO_CREATED</span>
+      </div>
+      <p class="success__note">Учебный заказ создан. Оплата не выполнялась: откройте заказ и нажмите «Оплатить» — сумма спишется с выбранного счёта.</p>
+      <div class="success__actions">
+        <button class="btn btn--primary" id="btn-success-pay">Оплатить сейчас →</button>
+        <button class="btn" id="btn-success-history">К истории заказов</button>
+        <button class="btn btn--ghost" id="btn-success-catalog">Продолжить покупки</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= КАБИНЕТ ================= -->
+  <section class="view" id="view-account">
+    <div class="view-head">
+      <div>
+        <h1 class="view-head__title">Личный кабинет<span class="view-head__bar"></span></h1>
+        <p class="view-head__sub"><span class="demo-chip">DEMO</span> Один локальный профиль: email — учебный вход, Google — настоящий OAuth 2.0.</p>
+      </div>
+    </div>
+
+    <div class="auth" id="account-auth">
+      <div class="card auth__card">
+        <div class="auth__head">
+          <span class="auth__icon auth__icon--teal">→</span>
+          <h2 class="card__title">Вход</h2>
+        </div>
+        <p class="auth__hint" id="login-hint" hidden></p>
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="login-email">Email профиля <b>*</b></label>
+            <input class="input" id="login-email" type="email" placeholder="student@example.com" autocomplete="email">
+            <span class="field__hint">Регистр не важен: STUDENT@example.com тоже подойдёт.</span>
+          </div>
+          <div class="form-error" id="login-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+          <button class="btn btn--primary btn--block" type="submit">Войти</button>
+        </form>
+        <div class="divider">или</div>
+        <div class="gslot" id="gsi-login-slot">
+          <div class="gskeleton" id="gsi-login-skel" aria-hidden="true"></div>
+          <div class="gslot__btn" id="gsi-login"></div>
+          <div class="gfail" id="gsi-login-fail" hidden>
+            <p class="gfail__text"></p>
+            <div class="gfail__actions">
+              <button class="btn btn--sm" type="button" data-gaction="retry">↻ Повторить</button>
+              <button class="btn btn--sm btn--ghost" type="button" data-gaction="newtab" hidden>Открыть в новой вкладке ↗</button>
+            </div>
+          </div>
+        </div>
+        <p class="auth__oauthhint">Один клик по кнопке Google — сразу откроется окно выбора аккаунта.</p>
+      </div>
+
+      <div class="card auth__card">
+        <div class="auth__head">
+          <span class="auth__icon auth__icon--orange">+</span>
+          <h2 class="card__title">Регистрация</h2>
+        </div>
+        <p class="auth__notice" id="register-notice" hidden>Профиль уже создан — повторная регистрация недоступна. Используйте вход.</p>
+        <form id="register-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="reg-name">Имя <b>*</b></label>
+            <input class="input" id="reg-name" type="text" placeholder="Алексей" autocomplete="name">
+          </div>
+          <div class="field">
+            <label class="field__label" for="reg-email">Email <b>*</b></label>
+            <input class="input" id="reg-email" type="email" placeholder="student@example.com" autocomplete="email">
+            <span class="field__hint">Только вымышленные данные, без паролей.</span>
+          </div>
+          <div class="form-error" id="register-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+          <button class="btn btn--primary btn--block" type="submit">Создать профиль</button>
+        </form>
+        <div class="divider">или</div>
+        <div class="gslot" id="gsi-register-slot">
+          <div class="gskeleton" id="gsi-register-skel" aria-hidden="true"></div>
+          <div class="gslot__btn" id="gsi-register"></div>
+          <div class="gfail" id="gsi-register-fail" hidden>
+            <p class="gfail__text"></p>
+            <div class="gfail__actions">
+              <button class="btn btn--sm" type="button" data-gaction="retry">↻ Повторить</button>
+              <button class="btn btn--sm btn--ghost" type="button" data-gaction="newtab" hidden>Открыть в новой вкладке ↗</button>
+            </div>
+          </div>
+        </div>
+        <p class="auth__oauthhint">Выберите аккаунт Google — профиль создастся сам: имя, email, аватар.</p>
+      </div>
+    </div>
+
+    <div class="card profile" id="account-profile" hidden>
+      <div class="profile__head">
+        <div class="profile__avatar">
+          <img id="profile-avatar-img" alt="" hidden referrerpolicy="no-referrer">
+          <span id="profile-avatar">А</span>
+          <span class="profile__g" id="profile-g" hidden><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
+        </div>
+        <div class="profile__id">
+          <h2 class="profile__name" id="profile-name">Алексей</h2>
+          <p class="profile__email" id="profile-email">student@example.com</p>
+          <p class="profile__authnote" id="profile-auth-note"></p>
+        </div>
+        <span class="badge badge--profile" id="profile-provider">DEMO PROFILE</span>
+      </div>
+
+      <div class="profile__stats">
+        <div class="stat-tile"><span class="stat__label">Оформлено заказов</span><span class="stat-tile__value" id="profile-orders">0</span></div>
+        <div class="stat-tile"><span class="stat__label">Оплачено заказов</span><span class="stat-tile__value" id="profile-paid">0</span></div>
+        <div class="stat-tile"><span class="stat__label">Потрачено (демо)</span><span class="stat-tile__value stat-tile__value--money" id="profile-spent">0 ₽</span></div>
+      </div>
+
+      <div class="bank-strip" id="bank-strip">
+        <div class="bank-strip__info">
+          <span class="bank-strip__item bank-strip__item--debit">Debit <b id="strip-debit">0 ₽</b></span>
+          <span class="bank-strip__item bank-strip__item--credit">Credit доступно <b id="strip-credit">0 ₽</b></span>
+          <span class="bank-strip__item bank-strip__item--debt">Долг <b id="strip-debt">0 ₽</b></span>
+        </div>
+        <button class="btn btn--sm" id="btn-profile-bank">Открыть банк →</button>
+      </div>
+      <div class="bank-strip bank-strip--warn" id="bank-strip-warn" hidden></div>
+
+      <p class="profile__empty" id="profile-no-orders">У вас пока нет заказов — соберите корзину и оформите первый учебный заказ.</p>
+      <div class="profile__actions">
+        <button class="btn" id="btn-profile-catalog">В каталог</button>
+        <button class="btn" id="btn-profile-history">История заказов</button>
+        <button class="btn btn--danger" id="btn-logout">Выйти</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= БАНК ================= -->
+  <section class="view" id="view-bank">
+    <div class="view-head">
+      <div>
+        <h1 class="view-head__title">Банк<span class="view-head__bar"></span></h1>
+        <p class="view-head__sub"><span class="demo-chip">DEMO</span> Учебные счета в <code>os_bank</code> · разовые проценты 10% при каждом использовании кредита.</p>
+      </div>
+    </div>
+
+    <div class="card empty empty--locked" id="bank-locked">
+      <div class="empty__icon">🔒</div>
+      <h2 class="empty__title">Банк доступен после входа</h2>
+      <p class="empty__text">Войдите по email или через Google OAuth, чтобы открыть счета Debit и Credit.</p>
+      <button class="btn btn--primary" id="btn-bank-login">Войти в кабинет</button>
+    </div>
+
+    <div class="card load-error" id="bank-issue" hidden>
+      <div class="load-error__icon">⚠️</div>
+      <h2 id="bank-issue-title">Проблема с банковскими данными</h2>
+      <p id="bank-issue-text"></p>
+      <div class="success__actions">
+        <button class="btn" id="btn-bank-reread">↻ Перечитать os_bank</button>
+        <button class="btn btn--primary" id="btn-bank-create" hidden>Создать учебные счета</button>
+      </div>
+    </div>
+
+    <div id="bank-body" hidden>
+      <p class="bank-meta">Владелец счетов: <b id="bank-owner"></b> <span class="demo-chip">DEMO</span></p>
+
+      <div class="bank-grid">
+        <!-- DEBIT -->
+        <div class="card account account--debit">
+          <div class="account__head">
+            <span class="account__icon"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.1M18 12h.1"/></svg></span>
+            <div>
+              <div class="account__name">Debit Account</div>
+              <div class="account__sub">Собственные средства</div>
+            </div>
+            <span class="account__chip">DEBIT</span>
+          </div>
+          <div class="account__value" id="debit-value">0 ₽</div>
+          <div class="account__value-label">Текущий баланс</div>
+          <div class="account__stats">
+            <span class="account__stat">Пополнено всего: <b id="debit-topups">0 ₽</b></span>
+            <span class="account__stat">Оплачено с Debit: <b id="debit-paid">0 ₽</b></span>
+          </div>
+
+          <form class="opform" id="topup-form" novalidate>
+            <div class="opform__label">Пополнение извне <span class="tx__code tx--topup">TOP_UP</span></div>
+            <div class="opform__row">
+              <input class="input" id="topup-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" autocomplete="off" aria-label="Сумма пополнения">
+              <button class="btn btn--primary" type="submit">Пополнить</button>
+            </div>
+            <div class="quick" id="topup-quick">
+              <button class="quick__btn" type="button" data-amount="500">+500</button>
+              <button class="quick__btn" type="button" data-amount="1000">+1 000</button>
+              <button class="quick__btn" type="button" data-amount="5000">+5 000</button>
+              <button class="quick__btn" type="button" data-amount="10000">+10 000</button>
+            </div>
+            <div class="op-preview" id="topup-preview"></div>
+            <div class="form-error" id="topup-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+          </form>
+        </div>
+
+        <!-- CREDIT -->
+        <div class="card account account--credit">
+          <div class="account__head">
+            <span class="account__icon"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h5"/></svg></span>
+            <div>
+              <div class="account__name">Credit Account</div>
+              <div class="account__sub">Доступно = лимит − задолженность</div>
+            </div>
+            <span class="account__chip">CREDIT</span>
+          </div>
+          <div class="account__value" id="credit-avail">0 ₽</div>
+          <div class="account__value-label">Доступный кредит</div>
+
+          <div class="gauge">
+            <div class="gauge__track"><div class="gauge__fill" id="gauge-fill" style="--p:0"></div></div>
+            <div class="gauge__row">
+              <span>Долг: <b id="gauge-debt">0 ₽</b> · <b id="gauge-pct">0%</b></span>
+              <span>Лимит: <b id="gauge-limit">30 000 ₽</b></span>
+            </div>
+          </div>
+
+          <form class="opform" id="borrow-form" novalidate>
+            <div class="opform__label">Credit → Debit · взять из кредита <span class="tx__code tx--c2d">CREDIT_TO_DEBIT</span></div>
+            <div class="opform__row">
+              <input class="input" id="borrow-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" autocomplete="off" aria-label="Сумма перевода из кредита">
+              <button class="btn btn--primary" type="submit">Перевести</button>
+            </div>
+            <div class="op-preview" id="borrow-preview"></div>
+            <div class="form-error" id="borrow-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+          </form>
+
+          <form class="opform" id="repay-form" novalidate>
+            <div class="opform__label">Debit → Credit · погасить долг <span class="tx__code tx--d2c">DEBIT_TO_CREDIT</span></div>
+            <div class="opform__row">
+              <input class="input" id="repay-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" autocomplete="off" aria-label="Сумма погашения">
+              <button class="btn btn--primary" type="submit">Погасить</button>
+            </div>
+            <div class="op-preview" id="repay-preview"></div>
+            <div class="form-error" id="repay-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ИСТОРИЯ ОПЕРАЦИЙ -->
+      <div class="card tx-card">
+        <div class="tx-card__head">
+          <h2 class="card__title" style="margin:0">История операций</h2>
+          <div class="tx-stats">
+            <span class="tx-stat">Операций: <b id="tx-count">0</b></span>
+            <span class="tx-stat tx-stat--interest">Проценты всего: <b id="tx-interest">0 ₽</b></span>
+          </div>
+        </div>
+        <div class="controls__chips" id="tx-filters" style="margin:12px 0 4px">
+          <button class="chip-sm is-active" data-txf="all">Все</button>
+          <button class="chip-sm" data-txf="topup">Пополнения</button>
+          <button class="chip-sm" data-txf="transfers">Переводы</button>
+          <button class="chip-sm" data-txf="payments">Оплаты</button>
+        </div>
+        <div class="tx-list" id="tx-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ИСТОРИЯ ЗАКАЗОВ ================= -->
+  <section class="view" id="view-history">
+    <div class="view-head">
+      <div>
+        <h1 class="view-head__title">История заказов<span class="view-head__bar"></span></h1>
+        <p class="view-head__sub">Снимки заказов хранятся в <code>os_orders</code>. Статус оплаты вычисляется по банковской истории.</p>
+      </div>
+      <div class="counter" id="history-count" hidden>Заказов: 0</div>
+    </div>
+
+    <div class="card empty empty--locked" id="history-locked">
+      <div class="empty__icon">🔒</div>
+      <h2 class="empty__title">История доступна после входа</h2>
+      <p class="empty__text">Войдите по email или через Google, чтобы увидеть свои заказы.</p>
+      <button class="btn btn--primary" id="btn-history-login">Войти в кабинет</button>
+    </div>
+
+    <div id="history-body" hidden>
+      <div class="orders" id="history-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer__line"></div>
+  <p><strong>ONLINE SHOPPING v4.0</strong> · учебный проект (ТЗ №4) · HTML / CSS / JS / DOM</p>
+  <p>Каталог: <code>products.json</code> → fetch · Данные: <code>os_profile</code> <code>os_cart</code> <code>os_orders</code> <code>os_bank</code> · Google-вход — OAuth 2.0 (Google Identity Services) · оплата — учебная имитация.</p>
+</footer>
+
+<!-- ================= DRAWER ТОВАРА ================= -->
+<div class="scrim" id="drawer-scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Карточка товара">
+  <button class="drawer__close" id="btn-drawer-close" aria-label="Закрыть">✕</button>
+  <div class="drawer__scroll">
+    <div class="drawer__art hue-amber" id="drawer-art">
+      <span class="drawer__emoji" id="drawer-emoji">📦</span>
+      <span class="tag hue-amber" id="drawer-category">Категория</span>
+      <span class="drawer__idchip" id="drawer-id">#0</span>
+    </div>
+    <h2 class="drawer__name" id="drawer-name">Товар</h2>
+    <p class="drawer__desc" id="drawer-desc"></p>
+    <div class="drawer__price" id="drawer-price">0 ₽</div>
+    <div class="drawer__buy">
+      <div class="stepper stepper--lg">
+        <button class="stepper__btn" id="btn-drawer-minus" disabled aria-label="Меньше">−</button>
+        <span class="stepper__qty" id="drawer-qty">1</span>
+        <button class="stepper__btn" id="btn-drawer-plus" aria-label="Больше">+</button>
+      </div>
+      <button class="btn btn--primary btn--lg" id="btn-drawer-add">Добавить в корзину</button>
+    </div>
+    <p class="drawer__note">Цена и наличие — из единого каталога products.json.</p>
+  </div>
+</aside>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+</body>
+</html>
