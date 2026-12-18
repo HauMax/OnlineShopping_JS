@@ -1,21 +1,21 @@
-// ===== Online Shopping v5.0 — ТЗ №5: Admin Panel & Analytics поверх ТЗ №1–4 =====
-// Каталог покупателя и админ-таблица читают ОДИН список: os_catalog {products, categories, nextProductId}.
-// products.json — только начальный посев при первом запуске (9 товаров, nextProductId = 10).
-// Стадии обработки: os_order_admin [{orderId, fulfillmentStatus}]; нет записи → NEW.
-// Оплата (DEMO_PAID) вычисляется ТОЛЬКО по PAYMENT_DEBIT/PAYMENT_CREDIT в os_bank.transactions.
-// isAdmin — временный флаг в JS: выход и перезагрузка сбрасывают; проверяется в каждом обработчике.
-// Порядок записи: подготовить → проверить → writeJSON → только потом память и DOM.
-console.info('Online Shopping v5.0 — script.js подключён');
-
-// ===== GOOGLE OAUTH =====
-const GOOGLE_CLIENT_ID = '609622089518-8fmifbqqllp4o6r8d5582msur79tklpa.apps.googleusercontent.com';
-const LEGACY_CLIENT_IDS = ['469964262613-3rqati8cq3ftbpss71q45q7a9d6rhft8.apps.googleusercontent.com'];
-const GSI_SRC = 'https://accounts.google.com/gsi/client';
+'use strict';
+/* ===== Online Shopping v6.0 — ТЗ №6: Full Shopping Cycle & Testing =====
+   Единые источники (без дублей):
+     os_profile      — учебный профиль {name, email}; вход временный.
+     os_catalog      — {products, categories, nextProductId}; общий для магазина и админки; архив сохраняется.
+     os_cart         — [{productId, quantity}]; названия/цены берутся из каталога.
+     os_orders       — заказы со снимками items/total/paymentMethod; старые суммы не пересчитываются.
+     os_bank         — счета + transactions; единственный источник факта оплаты (PAYMENT_DEBIT/PAYMENT_CREDIT).
+     os_order_admin  — [{orderId, fulfillmentStatus}]; нет записи → NEW; это НЕ статус оплаты.
+   Порядок записи: подготовить → проверить → writeJSON → только потом память и DOM.
+   isLoggedIn / isAdmin — временные флаги JS: выход и перезагрузка сбрасывают.
+   События подключаются один раз (bindEvents + делегирование). */
+console.info('Online Shopping v6.0 — script.js подключён');
 
 // ===== Константы =====
 const KEYS = {
-  profile: 'os_profile', cart: 'os_cart', orders: 'os_orders', bank: 'os_bank',
-  fx: 'os_fx', googleCfg: 'os_google_client_id', catalog: 'os_catalog', orderAdmin: 'os_order_admin'
+  profile: 'os_profile', catalog: 'os_catalog', cart: 'os_cart', orders: 'os_orders',
+  bank: 'os_bank', orderAdmin: 'os_order_admin', fx: 'os_fx'
 };
 const BANK_START = { debit: 10000, limit: 30000 };
 const CREDIT_RATE = 0.10;
@@ -32,7 +32,7 @@ const START_CATEGORIES = ['Электроника', 'Одежда', 'Дом'];
 const CAT_HUE_MAP = { 'Электроника': 'cyan', 'Одежда': 'magenta', 'Дом': 'lime' };
 const CAT_HUES = ['amber', 'violet', 'teal', 'cyan', 'magenta', 'lime'];
 const HUES = ['cyan', 'magenta', 'lime', 'amber', 'violet', 'teal'];
-
+const MAX_QTY = 999;
 const TX_META = {
   TOP_UP:          { label: 'Пополнение Debit',           cls: 'tx--topup', sign: '+', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>' },
   CREDIT_TO_DEBIT: { label: 'Credit → Debit',             cls: 'tx--c2d',   sign: '+', icon: '<svg viewBox="0 0 24 24"><path d="M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 21M20.5 16.5H7"/></svg>' },
@@ -40,7 +40,6 @@ const TX_META = {
   PAYMENT_DEBIT:   { label: 'Оплата заказа · Debit',      cls: 'tx--payd',  sign: '−', icon: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.1M18 12h.1"/></svg>' },
   PAYMENT_CREDIT:  { label: 'Оплата заказа · Credit',     cls: 'tx--payc',  sign: '−', icon: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h5"/></svg>' }
 };
-const GOOGLE_G = '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const TOAST_ICONS = {
   success: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>',
   error:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.1"/></svg>',
@@ -48,24 +47,29 @@ const TOAST_ICONS = {
   info:    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg>'
 };
 const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-12M10 11v6M14 11v6"/></svg>';
-const EDIT_SVG = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17l-1 4z"/><path d="m13.5 6.5 3 3"/></svg>';
-const ARCH_SVG = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>';
-const REST_SVG = '<svg viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/><path d="M4 21h16"/></svg>';
+const EDIT_SVG  = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17l-1 4z"/><path d="m13.5 6.5 3 3"/></svg>';
+const ARCH_SVG  = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>';
+const REST_SVG  = '<svg viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/><path d="M4 21h16"/></svg>';
+const GOOGLE_G  = '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+// ===== Google OAuth (необязательный вход; email доступен всегда) =====
+const GOOGLE_CLIENT_ID = '609622089518-8fmifbqqllp4o6r8d5582msur79tklpa.apps.googleusercontent.com';
+const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
 // ===== Состояние =====
-let seedProducts = null;                 // посев из products.json (для первого запуска / пересоздания)
-let catalog = null;                      // {products, categories, nextProductId} — единый источник
-let catalogIssue = null;                 // 'corrupt' | null
+let seedProducts = null;          // посев из products.json (только первый запуск / явное пересоздание)
+let catalog = null;               // {products, categories, nextProductId}
+let catalogIssue = null;          // 'corrupt' | null
 let catalogJustSeeded = false;
-let products = [];                       // ссылка на catalog.products (включая архивные)
+let products = [];                // ссылка на catalog.products (включая архивные)
 let cart = [];
 let orders = [];
 let ordersIssue = false;
 let profile = null;
 let isLoggedIn = false;
-let isAdmin = false;                     // временный флаг, НЕ хранится в localStorage
+let isAdmin = false;              // временный флаг, НЕ хранится в localStorage
 let bank = null;
-let bankIssue = null;
+let bankIssue = null;             // 'corrupt' | null
 let foreignArm = false;
 let orderAdmin = [];
 let orderAdminIssue = false;
@@ -82,7 +86,6 @@ let lastFocus = null, scrimTimer = null;
 let lastCreatedOrderId = null;
 let gsiPromise = null, gsiState = 'idle', gsiError = '', gsiInitId = '';
 let resizeTimer = null;
-// админ-состояние
 let adminTab = 'products';
 let apSearchQ = '', apStateFilter = 'all';
 let apfEditId = null;
@@ -92,13 +95,14 @@ let confirmCb = null, confirmLastFocus = null;
 
 // ===== DOM =====
 const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
 const catalogGrid = $('#catalog-grid'), counter = $('#counter');
 const catalogStatus = $('#catalog-status'), catalogError = $('#catalog-error'), catalogErrorText = $('#catalog-error-text');
 const categoryChips = $('#category-chips');
 const btnSortAsc = $('#btn-sort-asc'), btnSortDesc = $('#btn-sort-desc');
 const sortButtons = [btnSortAsc, btnSortDesc];
 const searchInput = $('#search-input'), priceMinInput = $('#price-min'), priceMaxInput = $('#price-max'), productIdInput = $('#product-id-input');
-const cartBadge = $('#cart-badge'), cartItems = $('#cart-items'), cartBlocked = $('#cart-blocked');
+const cartBadge = $('#cart-badge'), cartItems = $('#cart-items'), cartBlocked = $('#cart-blocked'), cartCatalogWarn = $('#cart-catalog-warn');
 const cartPositions = $('#cart-positions'), cartUnits = $('#cart-units'), cartTotal = $('#cart-total'), btnClearCart = $('#btn-clear-cart');
 const checkoutBody = $('#checkout-body'), checkoutSuccess = $('#checkout-success'), checkoutForm = $('#checkout-form');
 const checkoutItems = $('#checkout-items'), checkoutTotal = $('#checkout-total'), checkoutCount = $('#checkout-count'), checkoutError = $('#checkout-error');
@@ -124,7 +128,6 @@ const gSlots = [
   { slot: $('#gsi-login-slot'), btn: $('#gsi-login'), skel: $('#gsi-login-skel'), fail: $('#gsi-login-fail'), text: 'continue_with' },
   { slot: $('#gsi-register-slot'), btn: $('#gsi-register'), skel: $('#gsi-register-skel'), fail: $('#gsi-register-fail'), text: 'signup_with' }
 ];
-// админ DOM
 const btnAdmin = $('#btn-admin'), navAdmin = $('#nav-admin'), btnAdminToggle = $('#btn-admin-toggle'), adminToggleLabel = $('#admin-toggle-label');
 const adminSubnav = $('#admin-subnav');
 const snbProducts = $('#snb-products'), snbCategories = $('#snb-categories'), snbOrders = $('#snb-orders'), snbPaid = $('#snb-paid');
@@ -143,19 +146,19 @@ const analyticsBody = $('#analytics-body'), anRating = $('#an-rating'), anRating
 // ===== Утилиты =====
 function formatPrice(price) {
   if (!Number.isFinite(price)) return '— ₽';
-  const digits = String(Math.trunc(price));
+  const digits = String(Math.trunc(Math.abs(price)));
   let result = '', count = 0;
   for (let i = digits.length - 1; i >= 0; i--) {
     result = digits[i] + result; count++;
     if (count % 3 === 0 && i > 0) result = ' ' + result;
   }
-  return result + ' ₽';
+  return (price < 0 ? '−' : '') + result + ' ₽';
 }
 function formatMoney2(n) { // средний чек: до 2 знаков после запятой
   if (!Number.isFinite(n)) return '— ₽';
   const r = Math.round(n * 100) / 100;
   const int = Math.trunc(r);
-  let frac = Math.round((r - int) * 100);
+  const frac = Math.round((r - int) * 100);
   let s = formatPrice(int);
   if (frac > 0) {
     let f = String(frac).padStart(2, '0');
@@ -195,7 +198,8 @@ function flashRow(id) {
 }
 function inIframe() { try { return window.self !== window.top; } catch (_) { return true; } }
 function isBadOrigin() { return location.protocol === 'file:' || location.origin === 'null'; }
-function paymentKnown() { return !ordersIssue && bankIssue !== 'corrupt'; }
+function bankForeign() { return !!(bank && profile && bank.userEmail !== profile.email); }
+function paymentKnown() { return !ordersIssue && bankIssue !== 'corrupt' && !bankForeign(); }
 
 // ===== Эффекты =====
 function applyFx() {
@@ -257,48 +261,57 @@ function closeConfirm() {
   if (confirmLastFocus && confirmLastFocus.isConnected) confirmLastFocus.focus();
 }
 
-// ===== localStorage =====
+// ===== localStorage: чтение/запись с проверкой =====
+function storageProbe() {
+  try { const k = '__os_probe__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; }
+  catch (e) { return false; }
+}
+function readRaw(key) {
+  try { return { ok: true, raw: localStorage.getItem(key) }; }
+  catch (e) { return { ok: false, raw: null }; }
+}
 function readJSON(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return fallback;
-    return JSON.parse(raw);
-  } catch (e) { toast('Данные «' + key + '» повреждены и не были изменены', 'warn'); return fallback; }
+  const r = readRaw(key);
+  if (!r.ok) { toast('Хранилище недоступно: ' + key, 'warn'); return fallback; }
+  if (r.raw === null) return fallback;
+  try { return JSON.parse(r.raw); }
+  catch (e) { toast('Данные «' + key + '» повреждены и не были изменены', 'warn'); return fallback; }
 }
 function writeJSON(key, value, silent = false) {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; }
   catch (e) { if (!silent) toast('Не удалось сохранить ' + key, 'error'); return false; }
 }
-function isValidOrder(o) { return o && Number.isFinite(o.id) && typeof o.userEmail === 'string' && Array.isArray(o.items) && Number.isFinite(o.total); }
-function safePicture(u) { return (typeof u === 'string' && /^https:\/\/[a-z0-9.-]*googleusercontent\.com\//i.test(u)) ? u : ''; }
-function loadOrders() {
-  ordersIssue = false;
-  let raw = null;
-  try { raw = localStorage.getItem(KEYS.orders); } catch (e) { ordersIssue = true; orders = []; return; }
-  if (raw === null) { orders = []; return; }
-  try {
-    const o = JSON.parse(raw);
-    if (!Array.isArray(o)) throw new Error('schema');
-    orders = o.filter(isValidOrder);
-  } catch (e) { ordersIssue = true; orders = []; toast('os_orders повреждён — история и аналитика заблокированы, данные не изменены', 'warn'); }
-}
-function loadState() {
-  const p = readJSON(KEYS.profile, null);
-  profile = (p && typeof p.name === 'string' && typeof p.email === 'string')
-    ? {
-        name: p.name, email: p.email.toLowerCase(),
-        provider: p.provider === 'google' ? 'google' : 'local',
-        googleSub: typeof p.googleSub === 'string' ? p.googleSub : '',
-        picture: safePicture(p.picture),
-        emailVerified: p.emailVerified === true
-      }
-    : null;
-  loadOrders();
-  fxOn = readJSON(KEYS.fx, true) !== false;
-}
 
-// ===== КАТАЛОГ: os_catalog — единый источник (ТЗ №5, шаг 2) =====
-function syncProducts() { products = catalog ? catalog.products : []; }
+// ===== Валидаторы моделей =====
+function isValidOrder(o) {
+  return o && Number.isSafeInteger(o.id) && o.id > 0 && typeof o.userEmail === 'string' &&
+    Array.isArray(o.items) && Number.isSafeInteger(o.total) && o.total > 0 &&
+    (o.paymentMethod === 'Debit' || o.paymentMethod === 'Credit');
+}
+function isValidTx(t, limit) {
+  return t && Number.isSafeInteger(t.id) && t.id > 0 &&
+    typeof t.createdAt === 'string' && TX_TYPES.includes(t.type) &&
+    Number.isSafeInteger(t.amount) && t.amount > 0 &&
+    Number.isSafeInteger(t.interest) && t.interest >= 0 &&
+    (t.orderId === null || Number.isSafeInteger(t.orderId)) &&
+    Number.isSafeInteger(t.debitAfter) && t.debitAfter >= 0 &&
+    Number.isSafeInteger(t.debtAfter) && t.debtAfter >= 0 && t.debtAfter <= limit;
+}
+function isValidBank(b) {
+  if (!b || typeof b !== 'object') return false;
+  if (typeof b.userEmail !== 'string' || !b.userEmail) return false;
+  if (!Number.isSafeInteger(b.creditLimit) || b.creditLimit <= 0) return false;
+  if (!Number.isSafeInteger(b.debitBalance) || b.debitBalance < 0) return false;
+  if (!Number.isSafeInteger(b.creditDebt) || b.creditDebt < 0 || b.creditDebt > b.creditLimit) return false;
+  if (!Array.isArray(b.transactions)) return false;
+  const ids = new Set();
+  for (const t of b.transactions) {
+    if (!isValidTx(t, b.creditLimit)) return false;
+    if (ids.has(t.id)) return false;
+    ids.add(t.id);
+  }
+  return true;
+}
 function isValidCatalog(c) {
   if (!c || typeof c !== 'object') return false;
   if (!Array.isArray(c.products) || !Array.isArray(c.categories)) return false;
@@ -321,12 +334,68 @@ function isValidCatalog(c) {
   }
   return c.nextProductId > maxId; // удалённые ID не переиспользуются
 }
+function isValidOrderAdmin(a) {
+  if (!Array.isArray(a)) return false;
+  const ids = new Set();
+  for (const r of a) {
+    if (!r || !Number.isSafeInteger(r.orderId) || r.orderId < 1) return false;
+    if (!STAGES.includes(r.fulfillmentStatus)) return false;
+    if (ids.has(r.orderId)) return false;
+    ids.add(r.orderId);
+  }
+  return true;
+}
+function safePicture(u) { return (typeof u === 'string' && /^https:\/\/[a-z0-9.-]*googleusercontent.com\//i.test(u)) ? u : ''; }
+
+// ===== Загрузка профиля / заказов / настроек =====
+function loadProfile() {
+  const p = readJSON(KEYS.profile, null);
+  profile = (p && typeof p.name === 'string' && typeof p.email === 'string')
+    ? {
+      name: p.name, email: p.email.toLowerCase(),
+      provider: p.provider === 'google' ? 'google' : 'local',
+      googleSub: typeof p.googleSub === 'string' ? p.googleSub : '',
+      picture: safePicture(p.picture),
+      emailVerified: p.emailVerified === true
+    }
+    : null;
+}
+function loadOrders() {
+  ordersIssue = false;
+  const r = readRaw(KEYS.orders);
+  if (!r.ok) { ordersIssue = true; orders = []; return; }
+  if (r.raw === null) { orders = []; return; }
+  try {
+    const o = JSON.parse(r.raw);
+    if (!Array.isArray(o) || !o.every(isValidOrder)) throw new Error('schema');
+    orders = o;
+  } catch (e) {
+    ordersIssue = true; orders = [];
+    toast('os_orders повреждён — история и аналитика заблокированы, данные не изменены', 'warn');
+  }
+}
+function loadOrderAdmin() {
+  orderAdminIssue = false;
+  const r = readRaw(KEYS.orderAdmin);
+  if (!r.ok) { orderAdminIssue = true; orderAdmin = []; return; }
+  if (r.raw === null) { orderAdmin = []; return; }
+  try {
+    const a = JSON.parse(r.raw);
+    if (!isValidOrderAdmin(a)) throw new Error('schema');
+    orderAdmin = a;
+  } catch (e) {
+    orderAdminIssue = true; orderAdmin = [];
+    toast('os_order_admin повреждён — стадии заблокированы, данные не перезаписаны', 'warn');
+  }
+}
+
+// ===== КАТАЛОГ: os_catalog — единый источник =====
+function syncProducts() { products = catalog ? catalog.products : []; }
 function initCatalogFromStorage() {
   catalogIssue = null; catalogJustSeeded = false;
-  let raw = null;
-  try { raw = localStorage.getItem(KEYS.catalog); }
-  catch (e) { catalogIssue = 'corrupt'; catalog = null; syncProducts(); return; }
-  if (raw === null) {
+  const r = readRaw(KEYS.catalog);
+  if (!r.ok) { catalogIssue = 'corrupt'; catalog = null; syncProducts(); return; }
+  if (r.raw === null) {
     if (!seedProducts) { catalog = null; syncProducts(); return; }
     const fresh = {
       products: seedProducts.map((p) => ({ ...p, isArchived: false })),
@@ -338,7 +407,7 @@ function initCatalogFromStorage() {
     syncProducts(); return;
   }
   try {
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(r.raw);
     if (!isValidCatalog(parsed)) throw new Error('schema');
     catalog = parsed; // пустой products НЕ восстанавливаем начальными товарами
   } catch (e) { catalogIssue = 'corrupt'; catalog = null; }
@@ -346,7 +415,7 @@ function initCatalogFromStorage() {
 }
 function writeCatalog(next) {
   if (!isValidCatalog(next)) { toast('Проверка целостности каталога не пройдена — изменения отменены', 'error'); return false; }
-  if (!writeJSON(KEYS.catalog, next, true)) { toast('Ошибка записи os_catalog: изменения не сохранены, прежние данные intact', 'error'); return false; }
+  if (!writeJSON(KEYS.catalog, next, true)) { toast('Ошибка записи os_catalog: изменения не сохранены, прежние данные не тронуты', 'error'); return false; }
   catalog = next; catalogIssue = null; syncProducts();
   return true;
 }
@@ -381,15 +450,12 @@ function sanitizeCart(raw) {
     if (!it || !Number.isInteger(it.productId) || !Number.isInteger(it.quantity) || it.quantity <= 0) continue;
     if (!findProductById(it.productId)) continue; // архивные СОХРАНЯЕМ — помечаем недоступными
     const ex = merged.find((m) => m.productId === it.productId);
-    if (ex) ex.quantity += it.quantity; else merged.push({ productId: it.productId, quantity: it.quantity });
+    const q = Math.min(MAX_QTY, it.quantity);
+    if (ex) ex.quantity = Math.min(MAX_QTY, ex.quantity + q); else merged.push({ productId: it.productId, quantity: q });
   }
   return merged;
 }
-async function loadCatalog() {
-  setCatalogStatus('loading', 'загрузка…');
-  catalogError.hidden = true;
-  renderSkeletons();
-  let fetchErr = null;
+async function fetchSeed() {
   try {
     const res = await fetch('products.json', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -404,8 +470,14 @@ async function loadCatalog() {
         desc: typeof p.desc === 'string' ? p.desc : ''
       }));
     seedProducts = valid.length ? valid : null;
-    if (!seedProducts) fetchErr = new Error('нет корректных товаров');
-  } catch (err) { seedProducts = null; fetchErr = err; }
+    return null;
+  } catch (err) { seedProducts = null; return err; }
+}
+async function loadCatalog() {
+  setCatalogStatus('loading', 'загрузка…');
+  catalogError.hidden = true;
+  renderSkeletons();
+  const fetchErr = await fetchSeed();
   initCatalogFromStorage();
   if (catalog) {
     cart = sanitizeCart(readJSON(KEYS.cart, []));
@@ -418,7 +490,7 @@ async function loadCatalog() {
     catalogGrid.innerHTML = ''; counter.textContent = 'Всего товаров: 0';
     catalogErrorText.textContent = 'Запись os_catalog повреждена и НЕ была перезаписана начальными значениями. Откройте админ-панель → «Перечитать os_catalog», либо исправьте JSON в DevTools.';
     catalogError.hidden = false;
-    renderCategoryChips(); renderAdmin();
+    updateCartUI(); renderCategoryChips(); renderAdmin();
   } else {
     setCatalogStatus('error', 'ошибка загрузки');
     catalogGrid.innerHTML = ''; counter.textContent = 'Всего товаров: 0';
@@ -426,7 +498,7 @@ async function loadCatalog() {
       ? 'Страница открыта как file:// — fetch работает только по HTTP. Запустите Live Server и откройте http://адрес.'
       : 'Не удалось загрузить products.json (' + (fetchErr ? fetchErr.message : 'нет данных') + '), а os_catalog отсутствует. Проверьте, что файл лежит рядом с index.html.';
     catalogError.hidden = false;
-    renderCategoryChips(); renderAdmin();
+    updateCartUI(); renderCategoryChips(); renderAdmin();
   }
 }
 
@@ -535,13 +607,14 @@ function closeDrawer() {
 function setDrawerQty(q) {
   drawerQty = Math.min(99, Math.max(1, q));
   $('#drawer-qty').textContent = String(drawerQty);
-  $('#btn-drawer-minus').disabled = drawerQty <= 1; $('#btn-drawer-plus').disabled = drawerQty >= 99 || (drawerProduct && drawerProduct.isArchived);
+  $('#btn-drawer-minus').disabled = drawerQty <= 1;
+  $('#btn-drawer-plus').disabled = drawerQty >= 99 || (drawerProduct && drawerProduct.isArchived);
 }
 function showProductDetails() {
   const t = productIdInput.value.trim();
   if (t === '') { toast('Введите ID товара', 'warn'); return; }
   const id = Number(t);
-  if (!Number.isFinite(id)) { toast('ID должен быть числом', 'error'); return; }
+  if (!Number.isSafeInteger(id) || id <= 0) { toast('ID должен быть положительным целым числом', 'error'); return; }
   openDrawer(id);
 }
 
@@ -559,7 +632,10 @@ function addToCart(id, qty = 1, src = null) {
   if (!p) { toast('Товар не найден в каталоге', 'error'); return; }
   if (p.isArchived) { toast('«' + p.name + '» в архиве — покупка недоступна', 'error'); return; }
   const ex = cart.find((i) => i.productId === id);
-  if (ex) ex.quantity += qty; else cart.push({ productId: id, quantity: qty });
+  if (ex) {
+    if (ex.quantity + qty > MAX_QTY) { toast('Максимум ' + MAX_QTY + ' шт. одной позиции', 'warn'); return; }
+    ex.quantity += qty;
+  } else cart.push({ productId: id, quantity: qty });
   persistCart(); updateCartUI(); bumpBadge();
   toast('«' + p.name + '» × ' + qty + ' — в корзине', 'success');
   if (src) flashAdded(src);
@@ -567,14 +643,21 @@ function addToCart(id, qty = 1, src = null) {
 function changeQuantity(id, d) {
   const p = findProductById(id);
   if (d > 0 && p && p.isArchived) { toast('«' + p.name + '» в архиве — увеличение недоступно', 'warn'); return; }
-  for (let i = 0; i < cart.length; i++) if (cart[i].productId === id) { cart[i].quantity += d; if (cart[i].quantity <= 0) cart.splice(i, 1); break; }
+  for (let i = 0; i < cart.length; i++) if (cart[i].productId === id) {
+    const next = cart[i].quantity + d;
+    if (next > MAX_QTY) { toast('Максимум ' + MAX_QTY + ' шт. одной позиции', 'warn'); return; }
+    cart[i].quantity = next;
+    if (cart[i].quantity <= 0) cart.splice(i, 1);
+    break;
+  }
   persistCart(); updateCartUI();
 }
 function restoreItems(items) {
   for (const it of items) {
     if (!findProductById(it.productId)) continue;
     const ex = cart.find((i) => i.productId === it.productId);
-    if (ex) ex.quantity += it.quantity; else cart.push({ productId: it.productId, quantity: it.quantity });
+    if (ex) ex.quantity = Math.min(MAX_QTY, ex.quantity + it.quantity);
+    else cart.push({ productId: it.productId, quantity: Math.min(MAX_QTY, it.quantity) });
   }
   persistCart(); updateCartUI(); bumpBadge();
 }
@@ -593,16 +676,23 @@ function clearCart() {
   toast('Корзина очищена', 'info', { label: 'Отменить', fn: () => restoreItems(snap) });
 }
 function getCartStats() {
-  let positions = 0, units = 0, total = 0;
-  for (const it of cart) { const p = findProductById(it.productId); if (!p) continue; positions++; units += it.quantity; total += p.price * it.quantity; }
-  return { positions, units, total };
+  let positions = 0, units = 0, total = 0, missing = 0;
+  for (const it of cart) {
+    const p = findProductById(it.productId);
+    if (!p) { missing++; continue; }
+    positions++; units += it.quantity; total += p.price * it.quantity;
+  }
+  return { positions, units, total, missing };
 }
 function updateCartUI() {
   const s = getCartStats();
-  cartBadge.textContent = String(s.units); cartBadge.classList.toggle('is-zero', s.units === 0);
+  const rawUnits = cart.reduce((sum, i) => sum + i.quantity, 0);
+  cartBadge.textContent = String(rawUnits); cartBadge.classList.toggle('is-zero', rawUnits === 0);
+  const catalogDown = catalogIssue || !catalog;
+  cartCatalogWarn.hidden = !catalogDown;
   const blocked = getBlockedItems();
-  cartBlocked.hidden = blocked.length === 0;
-  if (blocked.length > 0) {
+  cartBlocked.hidden = blocked.length === 0 || catalogDown;
+  if (blocked.length > 0 && !catalogDown) {
     cartBlocked.textContent = '⚠️ Недоступных позиций: ' + blocked.length + ' (товар в архиве или удалён). Заказ оформить нельзя — удалите эти позиции или восстановите товары в админ-панели.';
   }
   if (cart.length === 0) {
@@ -610,18 +700,26 @@ function updateCartUI() {
   } else {
     let h = '';
     for (const it of cart) {
-      const p = findProductById(it.productId); if (!p) continue;
+      const p = findProductById(it.productId);
+      if (!p) {
+        h += '<div class="cart-item cart-item--blocked"><div class="thumb hue-amber">📦</div>' +
+          '<div class="cart-item__info"><div class="cart-item__name">ID ' + it.productId + ' <span class="blocked-badge">недоступен</span></div>' +
+          '<div class="cart-item__unit">товар отсутствует в каталоге</div></div>' +
+          '<button class="iconbtn iconbtn--danger" data-action="remove" data-id="' + it.productId + '" aria-label="Удалить" type="button">' + TRASH_SVG + '</button></div>';
+        continue;
+      }
       const hue = hueOf(p);
       const bad = p.isArchived;
       h += '<div class="cart-item' + (bad ? ' cart-item--blocked' : '') + '"><div class="thumb hue-' + hue + '">' + esc(p.emoji) + '</div>' +
-        '<div class="cart-item__info"><div class="cart-item__name">ID ' + p.id + ' · ' + esc(p.name) + (bad ? '<span class="blocked-badge">🗃️ АРХИВ · недоступен</span>' : '') + '</div><div class="cart-item__unit">' + formatPrice(p.price) + ' / шт</div></div>' +
+        '<div class="cart-item__info"><div class="cart-item__name">ID ' + p.id + ' · ' + esc(p.name) + (bad ? ' <span class="blocked-badge">🗃️ АРХИВ · недоступен</span>' : '') + '</div><div class="cart-item__unit">' + formatPrice(p.price) + ' / шт</div></div>' +
         '<div class="stepper"><button class="stepper__btn" data-action="dec" data-id="' + p.id + '" type="button">−</button><span class="stepper__qty">' + it.quantity + '</span><button class="stepper__btn" data-action="inc" data-id="' + p.id + '" type="button"' + (bad ? ' disabled' : '') + '>+</button></div>' +
         '<div class="cart-item__total">' + formatPrice(p.price * it.quantity) + '</div>' +
         '<button class="iconbtn iconbtn--danger" data-action="remove" data-id="' + p.id + '" aria-label="Удалить" type="button">' + TRASH_SVG + '</button></div>';
     }
     cartItems.innerHTML = h;
   }
-  cartPositions.textContent = String(s.positions); cartUnits.textContent = String(s.units); cartTotal.textContent = formatPrice(s.total);
+  cartPositions.textContent = String(s.positions); cartUnits.textContent = String(s.units);
+  cartTotal.textContent = catalogDown ? '— ₽' : formatPrice(s.total);
   btnClearCart.disabled = cart.length === 0;
   if (currentView === 'checkout' && !checkoutBody.hidden) renderCheckoutSummary();
 }
@@ -632,7 +730,7 @@ function switchView(name) {
   if (!views[name]) return;
   currentView = name;
   for (const k of Object.keys(views)) views[k].classList.toggle('is-active', k === name);
-  document.querySelectorAll('.nav__btn').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === (name === 'checkout' ? 'cart' : name)));
+  $$('.nav__btn').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === (name === 'checkout' ? 'cart' : name)));
   if (name === 'account') renderAccount();
   if (name === 'history') renderHistory();
   if (name === 'bank') renderBank();
@@ -699,28 +797,14 @@ function handleLogout() {
   isAdmin = false; // выход сбрасывает админ-режим
   try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (_) {}
   updateUserChip(); updateAdminUI(); renderAccount(); renderHistory(); renderBank();
+  if (currentView === 'admin' || currentView === 'checkout') switchView('catalog');
   toast('Вы вышли. Каталог и корзина доступны.', 'info');
 }
 function getUserOrders() { return profile ? orders.filter((o) => o.userEmail === profile.email) : []; }
 
-// ===== GOOGLE OAUTH 2.0 (ТЗ №4) =====
+// ===== GOOGLE OAUTH 2.0 (необязательно; деградация до email-входа) =====
 function isClientId(v) { return typeof v === 'string' && /^[0-9A-Za-z_-]+\.apps\.googleusercontent\.com$/.test(v.trim()) && v.trim().length > 30; }
-function getGoogleClientId() {
-  const stored = readJSON(KEYS.googleCfg, '');
-  if (isClientId(stored)) return stored.trim();
-  return isClientId(GOOGLE_CLIENT_ID) ? GOOGLE_CLIENT_ID.trim() : '';
-}
-function migrateGoogleClientId() {
-  try {
-    const raw = localStorage.getItem(KEYS.googleCfg);
-    if (raw === null) return;
-    const stored = JSON.parse(raw);
-    if (typeof stored === 'string' && LEGACY_CLIENT_IDS.includes(stored.trim())) {
-      localStorage.removeItem(KEYS.googleCfg);
-      console.info('Google OAuth: старый Client ID удалён, используется', GOOGLE_CLIENT_ID);
-    }
-  } catch (_) {}
-}
+function getGoogleClientId() { return isClientId(GOOGLE_CLIENT_ID) ? GOOGLE_CLIENT_ID.trim() : ''; }
 function decodeJwtPayload(jwt) {
   const parts = String(jwt).split('.');
   if (parts.length !== 3) throw new Error('некорректный формат токена');
@@ -740,9 +824,8 @@ function validateIdToken(p, clientId) {
 function applyGoogleProfile(g) {
   const picture = safePicture(g.picture);
   if (profile && profile.email !== g.email) {
-    toast('На устройстве уже есть профиль ' + profile.email + '. По ТЗ один профиль: войдите по его email или используйте Google-аккаунт с тем же адресом.', 'error');
-    switchView('account');
-    return;
+    toast('На устройстве уже есть профиль ' + profile.email + '. Один профиль: войдите по его email или используйте Google-аккаунт с тем же адресом.', 'error');
+    switchView('account'); return;
   }
   if (!profile) {
     const p = { name: g.name.length >= 2 ? g.name : 'Пользователь Google', email: g.email, provider: 'google', googleSub: g.sub, picture, emailVerified: true };
@@ -800,13 +883,12 @@ function describeGsiError(err) {
 }
 function renderGoogleSlot(s) {
   const cw = Math.floor(s.slot.clientWidth || 0);
-  if (!cw) return; // карточка скрыта — отрисуем при открытии кабинета
+  if (!cw) return;
   const w = Math.max(200, Math.min(400, cw));
   if (s.btn.dataset.rendered === '1' && Math.abs(Number(s.btn.dataset.w || 0) - w) < 8) return;
   s.btn.innerHTML = '';
   google.accounts.id.renderButton(s.btn, { theme: 'outline', size: 'large', shape: 'pill', text: s.text, logo_alignment: 'center', locale: 'ru', width: w });
-  s.btn.dataset.rendered = '1';
-  s.btn.dataset.w = String(w);
+  s.btn.dataset.rendered = '1'; s.btn.dataset.w = String(w);
 }
 function updateGoogleSlots() {
   if (accountAuth.hidden) return;
@@ -819,14 +901,12 @@ function updateGoogleSlots() {
       s.skel.hidden = true; s.btn.hidden = true; s.fail.hidden = false;
       s.fail.querySelector('.gfail__text').textContent = gsiError;
       s.fail.querySelector('[data-gaction="newtab"]').hidden = !inIframe();
-    } else {
-      s.skel.hidden = false; s.btn.hidden = true; s.fail.hidden = true;
-    }
+    } else { s.skel.hidden = false; s.btn.hidden = true; s.fail.hidden = true; }
   }
 }
 async function loadGoogle() {
   const id = getGoogleClientId();
-  if (!id) { gsiState = 'failed'; gsiError = 'Не указан Client ID (константа GOOGLE_CLIENT_ID в script.js). Вход по email доступен.'; updateGoogleSlots(); return; }
+  if (!id) { gsiState = 'failed'; gsiError = 'Не указан Client ID. Вход по email доступен.'; updateGoogleSlots(); return; }
   if (isBadOrigin()) { gsiState = 'failed'; gsiError = describeGsiError(null); updateGoogleSlots(); return; }
   gsiState = 'loading'; updateGoogleSlots();
   try {
@@ -846,39 +926,14 @@ function retryGoogle() {
   loadGoogle();
 }
 
-// ===== БАНК (ТЗ №4, без изменений модели) =====
-function isValidTx(t, limit) {
-  return t && Number.isSafeInteger(t.id) && t.id > 0
-    && typeof t.createdAt === 'string'
-    && TX_TYPES.includes(t.type)
-    && Number.isSafeInteger(t.amount) && t.amount > 0
-    && Number.isSafeInteger(t.interest) && t.interest >= 0
-    && (t.orderId === null || Number.isSafeInteger(t.orderId))
-    && Number.isSafeInteger(t.debitAfter) && t.debitAfter >= 0
-    && Number.isSafeInteger(t.debtAfter) && t.debtAfter >= 0 && t.debtAfter <= limit;
-}
-function isValidBank(b) {
-  if (!b || typeof b !== 'object') return false;
-  if (typeof b.userEmail !== 'string' || !b.userEmail) return false;
-  if (!Number.isSafeInteger(b.creditLimit) || b.creditLimit <= 0) return false;
-  if (!Number.isSafeInteger(b.debitBalance) || b.debitBalance < 0) return false;
-  if (!Number.isSafeInteger(b.creditDebt) || b.creditDebt < 0 || b.creditDebt > b.creditLimit) return false;
-  if (!Array.isArray(b.transactions)) return false;
-  const ids = new Set();
-  for (const t of b.transactions) {
-    if (!isValidTx(t, b.creditLimit)) return false;
-    if (ids.has(t.id)) return false;
-    ids.add(t.id);
-  }
-  return true;
-}
+// ===== БАНК =====
 function loadBank() {
   bank = null; bankIssue = null;
-  let raw = null;
-  try { raw = localStorage.getItem(KEYS.bank); } catch (e) { bankIssue = 'corrupt'; return; }
-  if (raw === null) return;
+  const r = readRaw(KEYS.bank);
+  if (!r.ok) { bankIssue = 'corrupt'; return; }
+  if (r.raw === null) return;
   let parsed = null;
-  try { parsed = JSON.parse(raw); } catch (e) { bankIssue = 'corrupt'; return; }
+  try { parsed = JSON.parse(r.raw); } catch (e) { bankIssue = 'corrupt'; return; }
   if (!isValidBank(parsed)) { bankIssue = 'corrupt'; return; }
   bank = parsed;
 }
@@ -896,7 +951,7 @@ function createBankFresh() {
   renderBank(); renderAccount(); renderHistory(); renderAdmin();
   toast('Учебные счета созданы: Debit ' + formatPrice(BANK_START.debit) + ' · лимит ' + formatPrice(BANK_START.limit), 'success');
 }
-function ensureBank() { if (bankStatus() === 'missing') createBankFresh(); }
+function ensureBank() { if (bankStatus() === 'missing') createBankFresh(); } // остатки выдаются ОДИН раз
 function parseAmount(raw) {
   const t = String(raw).trim();
   if (t === '') return { error: 'Введите сумму.' };
@@ -941,7 +996,7 @@ function computeOperation(b, type, amount) {
 function nextTxId(b) { let m = 0; for (const t of b.transactions) if (t.id > m) m = t.id; return m + 1; }
 function getPaidTxByOrder() {
   const map = new Map();
-  if (bank) for (const t of bank.transactions) if (PAY_TYPES.includes(t.type) && t.orderId !== null) map.set(t.orderId, t);
+  if (bank && !bankForeign()) for (const t of bank.transactions) if (PAY_TYPES.includes(t.type) && t.orderId !== null) map.set(t.orderId, t);
   return map;
 }
 function commitBankOp(type, amount, orderId, errBox) {
@@ -1041,7 +1096,7 @@ function updatePreviews() {
   setPreview(repayPreview, previewFor('DEBIT_TO_CREDIT', repayAmount.value));
 }
 function updateBankStrip() {
-  if (!isLoggedIn || !profile) return;
+  if (!isLoggedIn || !profile) { bankStrip.hidden = true; bankStripWarn.hidden = true; return; }
   const st = bankStatus();
   const ok = st === 'ready';
   bankStrip.hidden = !ok; bankStripWarn.hidden = ok;
@@ -1157,6 +1212,7 @@ function renderAccount() {
     registerNotice.hidden = !profile; loginHint.hidden = !profile;
     if (profile) loginHint.innerHTML = 'На этом устройстве есть профиль: <b>' + esc(profile.email) + '</b>';
     updateGoogleSlots();
+    updateBankStrip();
     return;
   }
   const uo = getUserOrders();
@@ -1191,6 +1247,7 @@ function renderAccount() {
 function openCheckout() {
   if (cart.length === 0) { toast('Добавьте товары в корзину', 'warn'); return; }
   if (!isLoggedIn || !profile) { toast('Сначала выполните вход — корзина сохранена', 'warn'); switchView('account'); loginEmail.focus(); return; }
+  if (catalogIssue || !catalog) { toast('Каталог недоступен — заказ не создан', 'error'); return; }
   const blocked = getBlockedItems();
   if (blocked.length > 0) {
     const first = blocked[0].p;
@@ -1209,10 +1266,10 @@ function renderCheckoutSummary() {
     h += '<div class="co-item' + (p.isArchived ? ' co-item--blocked' : '') + '"><span class="co-item__emoji">' + esc(p.emoji) + '</span><span class="co-item__name">' + esc(p.name) + (p.isArchived ? ' · архив' : '') + '</span><span class="co-item__qty">× ' + it.quantity + '</span><span class="co-item__sum">' + formatPrice(p.price * it.quantity) + '</span></div>';
   }
   checkoutItems.innerHTML = h || '<p class="muted">Корзина пуста</p>';
-  checkoutTotal.textContent = formatPrice(s.total);
+  checkoutTotal.textContent = (catalogIssue || !catalog) ? '— ₽' : formatPrice(s.total);
   checkoutCount.textContent = '· ' + s.positions + ' поз. / ' + s.units + ' шт';
 }
-function nextOrderId() { let m = 0; for (const o of orders) if (Number.isFinite(o.id) && o.id > m) m = o.id; return m + 1; }
+function nextOrderId() { let m = 0; for (const o of orders) if (Number.isSafeInteger(o.id) && o.id > m) m = o.id; return m + 1; }
 function handleConfirmOrder(e) {
   e.preventDefault();
   if (isSubmitting) return;
@@ -1220,7 +1277,7 @@ function handleConfirmOrder(e) {
   const fail = (m) => { showFormError(checkoutError, m); checkoutError.scrollIntoView({ block: 'nearest', behavior: fxOn ? 'smooth' : 'auto' }); };
   if (!isLoggedIn || !profile) { fail('Сессия завершена. Войдите заново.'); return; }
   if (ordersIssue) { fail('os_orders повреждён — создание заказа заблокировано, чтобы не потерять данные.'); return; }
-  if (!catalog) { fail('Каталог недоступен (os_catalog) — заказ не создан.'); return; }
+  if (catalogIssue || !catalog) { fail('Каталог недоступен (os_catalog) — заказ не создан.'); return; }
   if (cart.length === 0) { fail('Добавьте товары в корзину.'); return; }
   let total = 0; const items = [];
   for (const ci of cart) {
@@ -1231,6 +1288,7 @@ function handleConfirmOrder(e) {
     total += p.price * ci.quantity;
     items.push({ productId: p.id, name: p.name, price: p.price, quantity: ci.quantity });
   }
+  if (!Number.isSafeInteger(total) || total <= 0) { fail('Итоговая сумма выходит за допустимый диапазон.'); return; }
   if (recipientName.value.trim().length < 2) { fail('Имя получателя: минимум 2 символа.'); return; }
   if (deliveryAddress.value.trim().length < 5) { fail('Адрес доставки: минимум 5 символов.'); return; }
   const pay = checkoutForm.querySelector('input[name="payment"]:checked');
@@ -1244,7 +1302,8 @@ function handleConfirmOrder(e) {
     fail('Не удалось сохранить историю. Корзина не очищена — попробуйте ещё раз.');
     toast('Ошибка записи истории: заказ не создан', 'error'); return;
   }
-  orders = updated; cart = []; writeJSON(KEYS.cart, cart);
+  orders = updated; cart = [];
+  if (!writeJSON(KEYS.cart, cart)) toast('Заказ создан, но корзину не удалось сохранить очищенной', 'warn');
   lastCreatedOrderId = order.id;
   updateCartUI(); renderAccount(); renderHistory(); renderAdmin();
   checkoutForm.reset(); checkoutBody.hidden = true; checkoutSuccess.hidden = false;
@@ -1261,7 +1320,7 @@ function handleConfirmOrder(e) {
 function renderHistory() {
   const on = isLoggedIn && profile;
   historyLocked.hidden = !!on; historyBody.hidden = !on; historyCount.hidden = !on;
-  historyBankWarn.hidden = !(on && bankIssue === 'corrupt');
+  historyBankWarn.hidden = !(on && (bankIssue === 'corrupt' || bankForeign()));
   if (!on) { historyList.innerHTML = ''; return; }
   if (ordersIssue) {
     historyCount.textContent = 'Заказов: —';
@@ -1302,28 +1361,6 @@ function renderHistory() {
 }
 
 // ===== АДМИН: общий каркас, ошибки хранилища =====
-function isValidOrderAdmin(a) {
-  if (!Array.isArray(a)) return false;
-  const ids = new Set();
-  for (const r of a) {
-    if (!r || !Number.isSafeInteger(r.orderId) || r.orderId < 1) return false;
-    if (!STAGES.includes(r.fulfillmentStatus)) return false;
-    if (ids.has(r.orderId)) return false;
-    ids.add(r.orderId);
-  }
-  return true;
-}
-function loadOrderAdmin() {
-  orderAdminIssue = false;
-  let raw = null;
-  try { raw = localStorage.getItem(KEYS.orderAdmin); } catch (e) { orderAdminIssue = true; orderAdmin = []; return; }
-  if (raw === null) { orderAdmin = []; return; }
-  try {
-    const a = JSON.parse(raw);
-    if (!isValidOrderAdmin(a)) throw new Error('schema');
-    orderAdmin = a;
-  } catch (e) { orderAdminIssue = true; orderAdmin = []; toast('os_order_admin повреждён — стадии заблокированы, данные не перезаписаны', 'warn'); }
-}
 function getStage(orderId) {
   const r = orderAdmin.find((x) => x.orderId === orderId);
   return r ? r.fulfillmentStatus : 'NEW';
@@ -1331,7 +1368,7 @@ function getStage(orderId) {
 function writeOrderAdmin(next) {
   if (!isValidOrderAdmin(next)) { toast('Проверка os_order_admin не пройдена — изменение отменено', 'error'); return false; }
   if (!writeJSON(KEYS.orderAdmin, next, true)) { toast('Ошибка записи os_order_admin: стадия не изменена', 'error'); return false; }
-  orderAdmin = next; orderAdminIssue = null;
+  orderAdmin = next; orderAdminIssue = false;
   return true;
 }
 function adminIssueMode() {
@@ -1414,7 +1451,7 @@ async function handleAdminReread() {
     loadOrderAdmin(); renderAdmin();
     toast(orderAdminIssue ? 'os_order_admin по-прежнему повреждён' : 'os_order_admin перечитан', orderAdminIssue ? 'warn' : 'success');
   } else {
-    loadOrders(); loadBank();
+    loadOrders(); loadBank(); loadOrderAdmin();
     await loadCatalog();
     renderBank(); renderAccount(); renderHistory(); renderAdmin();
     toast('Хранилище перечитано', 'info');
@@ -1450,7 +1487,7 @@ function handleAdminRecreate() {
   });
 }
 
-// ===== АДМИН: товары (шаги 4–5) =====
+// ===== АДМИН: товары =====
 function updateApfMode() {
   if (!catalog) return;
   if (apfEditId === null) {
@@ -1623,7 +1660,7 @@ function handleApDelete(id) {
   });
 }
 
-// ===== АДМИН: категории (шаг 6) =====
+// ===== АДМИН: категории =====
 function renderAdminCategories() {
   acCount.textContent = '· ' + catalog.categories.length;
   let h = '';
@@ -1708,7 +1745,7 @@ function handleAcDelete(name) {
   }
 }
 
-// ===== АДМИН: заказы и стадии (шаги 7–8) =====
+// ===== АДМИН: заказы и стадии =====
 function stageTrackHtml(cur) {
   const idx = STAGES.indexOf(cur);
   let h = '<div class="stage-track">';
@@ -1801,7 +1838,7 @@ function handleStageNext(orderId, errBox) {
   }
 }
 
-// ===== АДМИН: аналитика (шаги 9–10) =====
+// ===== АДМИН: аналитика =====
 function computeAnalytics() {
   const paidMap = getPaidTxByOrder(); // Map orderId → tx: один заказ учитывается один раз
   let paidCount = 0, sales = 0, units = 0;
@@ -1812,7 +1849,7 @@ function computeAnalytics() {
   for (const o of sorted) {
     if (seen.has(o.id)) continue;
     seen.add(o.id);
-    if (!paidMap.has(o.id)) continue; // операции без заказа не считаются (map строится по заказам ниже)
+    if (!paidMap.has(o.id)) continue; // продажи — только оплаченные заказы
     paidCount++;
     sales += o.total;
     if (o.paymentMethod === 'Credit') { creditN++; creditSum += o.total; } else { debitN++; debitSum += o.total; }
@@ -1821,7 +1858,7 @@ function computeAnalytics() {
       units += it.quantity;
       const r = rating.get(it.productId) || { qty: 0, name: it.name };
       r.qty += it.quantity;
-      r.name = it.name; // название из снимка заказа (последнего оплаченного)
+      r.name = it.name; // название из снимка заказа
       rating.set(it.productId, r);
     }
   }
@@ -1871,9 +1908,9 @@ function renderAnalytics() {
   anPaySplit.textContent = 'Оплаты: Debit — ' + a.debitN + ' заказ(ов) на ' + formatPrice(a.debitSum) + ' · Credit — ' + a.creditN + ' заказ(ов) на ' + formatPrice(a.creditSum) + '. Проценты Credit в продажи не входят.';
 }
 
-// ===== События =====
+// ===== События (подключаются ОДИН раз) =====
 function bindEvents() {
-  document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.nav)));
+  $$('[data-nav]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.nav)));
   $('#brand').addEventListener('click', () => switchView('catalog'));
   $('#user-chip').addEventListener('click', () => switchView('account'));
   $('#btn-fx').addEventListener('click', toggleFx);
@@ -2043,10 +2080,12 @@ function bindEvents() {
 }
 
 // ===== Запуск =====
-loadState();
+if (!storageProbe()) toast('localStorage недоступен: данные не будут сохраняться между перезагрузками', 'warn');
+loadProfile();
+loadOrders();
 loadBank();
 loadOrderAdmin();
-migrateGoogleClientId();
+fxOn = readJSON(KEYS.fx, true) !== false;
 applyFx();
 bindEvents();
 updateUserChip(); updateAdminUI(); renderAccount(); renderHistory(); renderBank(); updateCartUI();

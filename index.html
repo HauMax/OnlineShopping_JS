@@ -3,40 +3,40 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Online Shopping v5.0 — учебный магазин: каталог, корзина, кабинет, банк, админ-панель и аналитика (ТЗ №5).">
-<title>Online Shopping v5.0 — каталог, корзина, банк, админ-панель</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f97316' d='M6 7h12l1.2 13a1.6 1.6 0 0 1-1.6 1.8H6.4A1.6 1.6 0 0 1 4.8 20L6 7z'/%3E%3Cpath fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' d='M8.5 9.5V6a3.5 3.5 0 0 1 7 0v3.5'/%3E%3C/svg%3E">
+<title>Online Shopping v6.0 — каталог, корзина, банк, админ-панель</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
 </head>
 <body>
-<noscript><p style="padding:90px 20px;text-align:center">Для работы магазина включите JavaScript.</p></noscript>
+<noscript><p style="padding:20px;color:#f87171">Для работы магазина включите JavaScript.</p></noscript>
 
-<div class="bg" aria-hidden="true"><div class="bg__aurora"></div><div class="bg__grid"></div><div class="bg__grain"></div></div>
+<div class="bg" aria-hidden="true">
+  <div class="bg__aurora"></div><div class="bg__grid"></div><div class="bg__grain"></div>
+</div>
 
 <!-- ===== TOPBAR ===== -->
 <header class="topbar">
   <div class="topbar__inner">
-    <button class="brand" id="brand" type="button" aria-label="В каталог">
-      <svg class="brand__icon" viewBox="0 0 24 24" fill="none"><path d="M6 7h12l1.2 13a1.6 1.6 0 0 1-1.6 1.8H6.4A1.6 1.6 0 0 1 4.8 20L6 7z" fill="rgba(249,115,22,.25)" stroke="#fb923c" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 9.5V6a3.5 3.5 0 0 1 7 0v3.5" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <span class="brand__text">ONLINE&nbsp;SHOPPING</span><span class="brand__ver">v5.0</span>
+    <button class="brand" id="brand" type="button" aria-label="На главную — каталог">
+      <svg class="brand__icon" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 12a2 2 0 0 1-2 1.8h-9A2 2 0 0 1 5.5 19L4 7z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>
+      <span class="brand__text">ONLINE&nbsp;SHOPPING</span><span class="brand__ver">v6.0</span>
     </button>
-    <nav class="nav" aria-label="Разделы">
-      <button class="nav__btn is-active" data-nav="catalog"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Каталог</button>
-      <button class="nav__btn" data-nav="cart"><svg viewBox="0 0 24 24"><path d="M4 6h2l2.2 11.2a1.5 1.5 0 0 0 1.5 1.3h7.6a1.5 1.5 0 0 0 1.5-1.2L20.5 9H7"/><circle cx="10.5" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>Корзина <span class="nav__badge is-zero" id="cart-badge">0</span></button>
-      <button class="nav__btn" data-nav="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>Кабинет</button>
-      <button class="nav__btn" data-nav="bank"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M2.5 10h19M6.5 15h5"/></svg>Банк</button>
-      <button class="nav__btn" data-nav="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>История</button>
-      <button class="nav__btn nav__btn--admin" data-nav="admin" id="nav-admin" hidden><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5c0 4.8 3.2 8.4 7.5 10 4.3-1.6 7.5-5.2 7.5-10V6L12 3z"/><path d="m9 12 2.2 2.2L15.5 9.5"/></svg>Админ</button>
+
+    <nav class="nav" aria-label="Основная навигация">
+      <button class="nav__btn is-active" data-nav="catalog" type="button"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Каталог</button>
+      <button class="nav__btn" data-nav="cart" type="button"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"/></svg>Корзина <span class="nav__badge is-zero" id="cart-badge">0</span></button>
+      <button class="nav__btn" data-nav="account" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>Кабинет</button>
+      <button class="nav__btn" data-nav="bank" type="button"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/></svg>Банк</button>
+      <button class="nav__btn" data-nav="history" type="button"><svg viewBox="0 0 24 24"><path d="M4 5.5h16M4 12h16M4 18.5h10"/></svg>История</button>
+      <button class="nav__btn nav__btn--admin" data-nav="admin" id="nav-admin" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 7.6-7.5 9-4.3-1.4-7.5-4.4-7.5-9V6L12 3z"/></svg>Админ</button>
     </nav>
-    <button class="shieldbtn" id="btn-admin" type="button" hidden aria-pressed="false" title="Режим администратора">
-      <svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5c0 4.8 3.2 8.4 7.5 10 4.3-1.6 7.5-5.2 7.5-10V6L12 3z"/></svg><span class="shieldbtn__label">ADMIN</span>
+
+    <button class="shieldbtn" id="btn-admin" type="button" hidden aria-pressed="false" title="Включить режим администратора">
+      <svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 7.6-7.5 9-4.3-1.4-7.5-4.4-7.5-9V6L12 3z"/></svg><span class="shieldbtn__label">ADMIN</span>
     </button>
-    <button class="fxchip" id="btn-fx" type="button" aria-pressed="true">
-      <svg viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8L18.5 10H12l1-7.5z"/></svg><span class="fxchip__label" id="fx-label">Эффекты: вкл</span>
-    </button>
+    <button class="fxchip" id="btn-fx" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2z"/></svg><span class="fxchip__label" id="fx-label">Эффекты: вкл</span></button>
     <button class="userchip" id="user-chip" type="button"><span class="userchip__dot" id="user-chip-dot"></span><span id="user-chip-label">Гость</span></button>
   </div>
 </header>
@@ -48,48 +48,52 @@
   <div class="view-head">
     <div>
       <h1 class="view-head__title">Каталог товаров</h1><span class="view-head__bar"></span>
-      <p class="view-head__sub">Единый источник: <code>os_catalog</code> (первый запуск — из <code>products.json</code>) <span class="status status--loading" id="catalog-status"><i></i>загрузка…</span></p>
+      <p class="view-head__sub"><span class="demo-chip">DEMO</span> Единый источник: <code>os_catalog</code> · первый запуск — из <code>products.json</code> <span class="status status--loading" id="catalog-status"><i></i>загрузка…</span></p>
     </div>
     <div class="counter" id="counter">Всего товаров: 0</div>
+  </div>
+
+  <div class="load-error" id="catalog-error" hidden>
+    <div class="load-error__icon">⚠️</div><h2>Каталог недоступен</h2>
+    <p id="catalog-error-text">Не удалось получить данные каталога.</p>
+    <button class="btn btn--primary" id="btn-retry" type="button">↻ Повторить загрузку</button>
   </div>
 
   <div class="card controls">
     <div class="controls__row"><span class="controls__label">Категория</span><div class="controls__chips" id="category-chips"></div></div>
     <div class="controls__row">
       <span class="controls__label">Поиск</span>
-      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input search__input" id="search-input" type="text" placeholder="Название товара…" autocomplete="off"></div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input class="input search__input" id="search-input" type="text" placeholder="Название товара…" aria-label="Поиск по названию"></div>
       <span class="controls__label controls__label--inline">Цена, ₽</span>
-      <input class="input input--small" id="price-min" type="number" min="0" placeholder="от">
+      <input class="input input--small" id="price-min" type="text" inputmode="numeric" placeholder="от" aria-label="Минимальная цена">
       <span class="controls__dash">—</span>
-      <input class="input input--small" id="price-max" type="number" min="0" placeholder="до">
-      <button class="btn btn--sm" id="btn-apply" type="button">Применить</button>
-      <button class="btn btn--ghost btn--sm" id="btn-reset" type="button">Сбросить фильтры</button>
+      <input class="input input--small" id="price-max" type="text" inputmode="numeric" placeholder="до" aria-label="Максимальная цена">
+      <button class="btn btn--primary btn--sm" id="btn-apply" type="button">Применить</button>
+      <button class="btn btn--sm" id="btn-reset" type="button">Сбросить фильтры</button>
+      <span class="controls__spacer"></span>
+      <span class="controls__label controls__label--inline">Сортировка</span>
+      <button class="btn btn--sm" id="btn-sort-asc" type="button">↑ По возрастанию</button>
+      <button class="btn btn--sm" id="btn-sort-desc" type="button">↓ По убыванию</button>
     </div>
     <div class="controls__row">
-      <span class="controls__label">Сортировка</span>
-      <button class="chip-sm" id="btn-sort-asc" type="button">↑ По возрастанию</button>
-      <button class="chip-sm" id="btn-sort-desc" type="button">↓ По убыванию</button>
-      <span class="controls__spacer"></span>
-      <span class="controls__label controls__label--inline">ID товара</span>
-      <input class="input input--small" id="product-id-input" type="number" min="1" placeholder="ID">
+      <span class="controls__label">ID товара</span>
+      <input class="input input--small" id="product-id-input" type="text" inputmode="numeric" placeholder="напр. 7" aria-label="ID товара">
       <button class="btn btn--sm" id="btn-show-details" type="button">Подробнее</button>
     </div>
   </div>
 
-  <div class="load-error" id="catalog-error" hidden>
-    <div class="load-error__icon">⚠️</div><h2>Каталог не загрузился</h2>
-    <p id="catalog-error-text">Не удалось получить products.json.</p>
-    <button class="btn btn--primary" id="btn-retry" type="button">↻ Повторить загрузку</button>
-  </div>
   <div class="grid" id="catalog-grid"></div>
 </section>
 
 <!-- ===== КОРЗИНА ===== -->
 <section class="view" id="view-cart">
-  <div class="view-head"><div><h1 class="view-head__title">Корзина</h1><span class="view-head__bar"></span>
-    <p class="view-head__sub">Цены берутся из каталога. Корзина хранится в <code>os_cart</code>.</p></div></div>
-  <div class="card cart-list" id="cart-items"></div>
+  <div class="view-head">
+    <div><h1 class="view-head__title">Корзина</h1><span class="view-head__bar"></span>
+    <p class="view-head__sub">Названия и цены берутся из каталога. Корзина хранится в <code>os_cart</code>.</p></div>
+  </div>
   <div class="issuebox issuebox--soft" id="cart-blocked" hidden></div>
+  <div class="issuebox issuebox--soft" id="cart-catalog-warn" hidden>⚠️ Каталог недоступен — суммы корзины не рассчитаны. Восстановите <code>os_catalog</code> в админ-панели.</div>
+  <div class="card cart-list" id="cart-items"></div>
   <div class="card cart-summary">
     <div class="cart-stats">
       <div class="stat"><span class="stat__label">Позиций</span><span class="stat__value" id="cart-positions">0</span></div>
@@ -97,7 +101,7 @@
       <div class="stat"><span class="stat__label">Итого</span><span class="stat__value stat__value--total" id="cart-total">0 ₽</span></div>
     </div>
     <div class="cart-summary__actions">
-      <button class="btn btn--ghost" id="btn-clear-cart" type="button">Очистить корзину</button>
+      <button class="btn btn--danger" id="btn-clear-cart" type="button">Очистить корзину</button>
       <button class="btn btn--primary btn--lg" id="btn-checkout" type="button">Оформить заказ →</button>
     </div>
   </div>
@@ -105,74 +109,77 @@
 
 <!-- ===== CHECKOUT ===== -->
 <section class="view" id="view-checkout">
-  <div class="view-head"><div><h1 class="view-head__title">Оформление заказа</h1><span class="view-head__bar"></span>
-    <p class="view-head__sub"><span class="demo-chip">DEMO</span> Заказ создаётся со статусом <code>DEMO_CREATED</code>, оплата — позже, через Банк.</p></div></div>
+  <div class="view-head">
+    <div><h1 class="view-head__title">Оформление заказа</h1><span class="view-head__bar"></span>
+    <p class="view-head__sub"><span class="demo-chip">DEMO</span> Заказ создаётся со статусом <code>DEMO_CREATED</code>; оплата — отдельным действием в истории заказов.</p></div>
+  </div>
 
-  <div id="checkout-body">
-    <div class="checkout">
-      <form class="card checkout__form" id="checkout-form" novalidate>
-        <h2 class="card__title">Данные получателя</h2>
-        <div class="field"><label class="field__label" for="recipient-name">Имя получателя <b>*</b></label><input class="input" id="recipient-name" type="text" placeholder="Например, Алексей"><span class="field__hint">Минимум 2 символа после trim().</span></div>
-        <div class="field"><label class="field__label" for="delivery-address">Адрес доставки <b>*</b></label><input class="input" id="delivery-address" type="text" placeholder="Город, улица, дом, квартира"><span class="field__hint">Вымышленный адрес, минимум 5 символов.</span></div>
-        <div class="field"><span class="field__label">Способ оплаты <b>*</b></span>
-          <div class="pay-grid">
-            <label class="pay pay--debit"><input type="radio" name="payment" value="Debit">
-              <span class="pay__card"><span class="pay__icon"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.1M18 12h.1"/></svg></span><span class="pay__name">Debit</span><span class="pay__sub">Собственные средства</span><span class="pay__check">✓</span></span></label>
-            <label class="pay pay--credit"><input type="radio" name="payment" value="Credit">
-              <span class="pay__card"><span class="pay__icon"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h5"/></svg></span><span class="pay__name">Credit</span><span class="pay__sub">Кредитные средства · +10%</span><span class="pay__check">✓</span></span></label>
-          </div>
-          <span class="field__hint">По умолчанию ничего не выбрано. Списание произойдёт при нажатии «Оплатить» в истории заказов.</span>
+  <div class="checkout" id="checkout-body">
+    <form class="card checkout__form" id="checkout-form" novalidate>
+      <h2 class="card__title">Данные получателя</h2>
+      <div class="field"><label class="field__label" for="recipient-name">Имя получателя <b>*</b></label>
+        <input class="input" id="recipient-name" type="text" autocomplete="name"><span class="field__hint">Минимум 2 символа после trim().</span></div>
+      <div class="field"><label class="field__label" for="delivery-address">Адрес доставки <b>*</b></label>
+        <input class="input" id="delivery-address" type="text" placeholder="Учебная, 10"><span class="field__hint">Вымышленный адрес, минимум 5 символов.</span></div>
+      <div class="field"><span class="field__label">Способ оплаты <b>*</b></span>
+        <div class="pay-grid">
+          <label class="pay pay--debit"><input type="radio" name="payment" value="Debit">
+            <span class="pay__card"><span class="pay__icon"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/></svg></span>
+            <span class="pay__name">Debit</span><span class="pay__sub">Собственные средства</span><span class="pay__check">✓</span></span></label>
+          <label class="pay pay--credit"><input type="radio" name="payment" value="Credit">
+            <span class="pay__card"><span class="pay__icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.8c0-1 1.1-1.8 2.5-1.8s2.5.8 2.5 1.8-1 1.6-2.5 2c-1.5.4-2.5 1-2.5 2s1.1 1.8 2.5 1.8 2.5-.8 2.5-1.8"/></svg></span>
+            <span class="pay__name">Credit</span><span class="pay__sub">Кредитные средства · +10%</span><span class="pay__check">✓</span></span></label>
         </div>
-        <div class="form-error" id="checkout-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
-        <div class="checkout__actions">
-          <button class="btn btn--ghost" id="btn-back-cart" type="button">← Назад в корзину</button>
-          <button class="btn btn--primary btn--lg" id="btn-confirm" type="submit">Подтвердить заказ</button>
-        </div>
-      </form>
-      <aside class="card checkout__summary">
-        <h2 class="card__title">Ваш заказ <span class="muted" id="checkout-count"></span></h2>
-        <div class="co-items" id="checkout-items"></div>
-        <div class="co-total"><span>Предварительный итог</span><strong id="checkout-total">0 ₽</strong></div>
-        <p class="checkout__note">При подтверждении сумма заново считается по ценам каталога. Заказ создаётся без списания; оплата выполняется в истории заказов через учебный Банк.</p>
-      </aside>
-    </div>
+        <span class="field__hint">По умолчанию ничего не выбрано. Списание произойдёт при нажатии «Оплатить» в истории заказов.</span></div>
+      <div class="form-error" id="checkout-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+      <div class="checkout__actions">
+        <button class="btn" id="btn-back-cart" type="button">← Назад в корзину</button>
+        <button class="btn btn--primary btn--lg" id="btn-confirm" type="submit">Подтвердить заказ</button>
+      </div>
+    </form>
+    <aside class="card checkout__summary">
+      <h2 class="card__title">Ваш заказ <span class="muted" id="checkout-count"></span></h2>
+      <div class="co-items" id="checkout-items"></div>
+      <div class="co-total"><span>Предварительный итог</span><strong id="checkout-total">0 ₽</strong></div>
+      <p class="checkout__note">При подтверждении сумма заново считается по ценам каталога и сохраняется снимком. Заказ создаётся без списания; оплата выполняется в истории заказов через учебный Банк.</p>
+    </aside>
   </div>
 
   <div class="card success" id="checkout-success" hidden>
-    <svg class="success__check" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>
+    <svg class="success__check" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-16"/></svg>
     <h2 class="success__title">Заказ <span id="success-number">№1</span> оформлен</h2>
     <div class="success__meta"><strong id="success-total">0 ₽</strong><span class="badge badge--debit" id="success-payment">Debit</span><span class="badge badge--status"><i></i>DEMO_CREATED</span></div>
-    <p class="success__note">Учебный заказ создан. Оплата не выполнялась: откройте заказ и нажмите «Оплатить» — сумма спишется с выбранного счёта.</p>
+    <p class="success__note">Учебный заказ создан, корзина очищена. Оплата не выполнялась: откройте заказ и нажмите «Оплатить» — сумма спишется с выбранного счёта.</p>
     <div class="success__actions">
       <button class="btn btn--primary" id="btn-success-pay" type="button">Оплатить сейчас →</button>
       <button class="btn" id="btn-success-history" type="button">К истории заказов</button>
-      <button class="btn btn--ghost" id="btn-success-catalog" type="button">Продолжить покупки</button>
+      <button class="btn" id="btn-success-catalog" type="button">Продолжить покупки</button>
     </div>
   </div>
 </section>
 
 <!-- ===== КАБИНЕТ ===== -->
 <section class="view" id="view-account">
-  <div class="view-head"><div><h1 class="view-head__title">Личный кабинет</h1><span class="view-head__bar"></span>
-    <p class="view-head__sub"><span class="demo-chip">DEMO</span> Один локальный профиль: email — учебный вход, Google — настоящий OAuth 2.0.</p></div></div>
+  <div class="view-head">
+    <div><h1 class="view-head__title">Личный кабинет</h1><span class="view-head__bar"></span>
+    <p class="view-head__sub"><span class="demo-chip">DEMO</span> Один локальный профиль: email — учебный вход, Google — OAuth 2.0.</p></div>
+  </div>
 
   <div class="auth" id="account-auth">
     <div class="card auth__card">
       <div class="auth__head"><span class="auth__icon auth__icon--teal">→</span><h2 class="card__title">Вход</h2></div>
-      <p class="auth__hint" id="login-hint" hidden></p>
+      <p class="auth__notice" id="login-hint" hidden></p>
       <form id="login-form" novalidate>
-        <div class="field"><label class="field__label" for="login-email">Email профиля <b>*</b></label><input class="input" id="login-email" type="email" placeholder="student@example.com" autocomplete="email"><span class="field__hint">Регистр не важен: STUDENT@example.com тоже подойдёт.</span></div>
+        <div class="field"><label class="field__label" for="login-email">Email профиля <b>*</b></label>
+          <input class="input" id="login-email" type="email" placeholder="student@example.com" autocomplete="email">
+          <span class="field__hint">Регистр не важен: STUDENT@example.com тоже подойдёт.</span></div>
         <div class="form-error" id="login-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
         <button class="btn btn--primary btn--block" type="submit">Войти</button>
       </form>
       <div class="divider">или</div>
-      <div class="gslot" id="gsi-login-slot">
-        <div class="gskeleton" id="gsi-login-skel"></div>
-        <div class="gslot__btn" id="gsi-login" hidden></div>
-        <div class="gfail" id="gsi-login-fail" hidden><p class="gfail__text"></p>
-          <div class="gfail__actions"><button class="btn btn--sm" type="button" data-gaction="retry">↻ Повторить</button><button class="btn btn--sm btn--ghost" type="button" data-gaction="newtab" hidden>Открыть в новой вкладке ↗</button></div></div>
-      </div>
-      <p class="auth__oauthhint">Один клик по кнопке Google — сразу откроется окно выбора аккаунта.</p>
+      <div class="gslot" id="gsi-login-slot"><div class="gskeleton" id="gsi-login-skel"></div><div class="gslot__btn" id="gsi-login" hidden></div>
+        <div class="gfail" id="gsi-login-fail" hidden><p class="gfail__text"></p><div class="gfail__actions"><button class="btn btn--sm" data-gaction="retry" type="button">↻ Повторить</button><button class="btn btn--sm" data-gaction="newtab" type="button" hidden>Открыть в новой вкладке ↗</button></div></div></div>
+      <p class="auth__oauthhint">Google-вход работает по http(s) и при доступной сети. Вход по email доступен всегда.</p>
     </div>
 
     <div class="card auth__card">
@@ -180,17 +187,14 @@
       <p class="auth__notice" id="register-notice" hidden>Профиль уже создан — повторная регистрация недоступна. Используйте вход.</p>
       <form id="register-form" novalidate>
         <div class="field"><label class="field__label" for="reg-name">Имя <b>*</b></label><input class="input" id="reg-name" type="text" placeholder="Алексей" autocomplete="name"></div>
-        <div class="field"><label class="field__label" for="reg-email">Email <b>*</b></label><input class="input" id="reg-email" type="email" placeholder="student@example.com" autocomplete="email"><span class="field__hint">Только вымышленные данные, без паролей.</span></div>
+        <div class="field"><label class="field__label" for="reg-email">Email <b>*</b></label><input class="input" id="reg-email" type="email" placeholder="student@example.com" autocomplete="email">
+          <span class="field__hint">Только вымышленные данные, без паролей.</span></div>
         <div class="form-error" id="register-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
         <button class="btn btn--primary btn--block" type="submit">Создать профиль</button>
       </form>
       <div class="divider">или</div>
-      <div class="gslot" id="gsi-register-slot">
-        <div class="gskeleton" id="gsi-register-skel"></div>
-        <div class="gslot__btn" id="gsi-register" hidden></div>
-        <div class="gfail" id="gsi-register-fail" hidden><p class="gfail__text"></p>
-          <div class="gfail__actions"><button class="btn btn--sm" type="button" data-gaction="retry">↻ Повторить</button><button class="btn btn--sm btn--ghost" type="button" data-gaction="newtab" hidden>Открыть в новой вкладке ↗</button></div></div>
-      </div>
+      <div class="gslot" id="gsi-register-slot"><div class="gskeleton" id="gsi-register-skel"></div><div class="gslot__btn" id="gsi-register" hidden></div>
+        <div class="gfail" id="gsi-register-fail" hidden><p class="gfail__text"></p><div class="gfail__actions"><button class="btn btn--sm" data-gaction="retry" type="button">↻ Повторить</button><button class="btn btn--sm" data-gaction="newtab" type="button" hidden>Открыть в новой вкладке ↗</button></div></div></div>
       <p class="auth__oauthhint">Выберите аккаунт Google — профиль создастся сам: имя, email, аватар.</p>
     </div>
   </div>
@@ -198,11 +202,8 @@
   <div class="card profile" id="account-profile" hidden>
     <div class="profile__head">
       <div class="profile__avatar"><img id="profile-avatar-img" alt="" hidden><span id="profile-avatar">А</span><span class="profile__g" id="profile-g" hidden></span></div>
-      <div class="profile__id">
-        <h2 class="profile__name" id="profile-name">Алексей</h2>
-        <p class="profile__email" id="profile-email">student@example.com</p>
-        <p class="profile__authnote" id="profile-auth-note"></p>
-      </div>
+      <div class="profile__id"><h2 class="profile__name" id="profile-name">Алексей</h2><p class="profile__email" id="profile-email">student@example.com</p>
+        <p class="profile__authnote" id="profile-auth-note"></p></div>
       <span class="badge badge--profile" id="profile-provider">DEMO PROFILE</span>
     </div>
     <div class="profile__stats">
@@ -210,7 +211,7 @@
       <div class="stat-tile"><span class="stat__label">Оплачено заказов</span><span class="stat-tile__value" id="profile-paid">0</span></div>
       <div class="stat-tile"><span class="stat__label">Потрачено (демо)</span><span class="stat-tile__value stat-tile__value--money" id="profile-spent">0 ₽</span></div>
     </div>
-    <div class="bank-strip" id="bank-strip" hidden>
+    <div class="bank-strip" id="bank-strip">
       <div class="bank-strip__info">
         <span class="bank-strip__item bank-strip__item--debit">Debit <b id="strip-debit">0 ₽</b></span>
         <span class="bank-strip__item bank-strip__item--credit">Credit доступно <b id="strip-credit">0 ₽</b></span>
@@ -220,76 +221,83 @@
     </div>
     <div class="bank-strip bank-strip--warn" id="bank-strip-warn" hidden></div>
     <div class="admin-cta">
-      <button class="btn btn--admin" id="btn-admin-toggle" type="button"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5c0 4.8 3.2 8.4 7.5 10 4.3-1.6 7.5-5.2 7.5-10V6L12 3z"/></svg><span id="admin-toggle-label">Режим администратора</span></button>
-      <span class="field__hint">Учебная имитация: флаг <code>isAdmin</code> живёт до выхода или перезагрузки.</span>
+      <button class="btn btn--admin" id="btn-admin-toggle" type="button"><span id="admin-toggle-label">Режим администратора</span></button>
+      <span class="muted" style="font-size:12.5px">Учебная имитация: флаг <code>isAdmin</code> живёт до выхода или перезагрузки.</span>
     </div>
     <p class="profile__empty" id="profile-no-orders" hidden>У вас пока нет заказов — соберите корзину и оформите первый учебный заказ.</p>
     <div class="profile__actions">
-      <button class="btn btn--primary" id="btn-profile-catalog" type="button">В каталог</button>
+      <button class="btn" id="btn-profile-catalog" type="button">В каталог</button>
       <button class="btn" id="btn-profile-history" type="button">История заказов</button>
-      <button class="btn btn--ghost" id="btn-logout" type="button">Выйти</button>
+      <button class="btn btn--danger" id="btn-logout" type="button">Выйти</button>
     </div>
   </div>
 </section>
 
 <!-- ===== БАНК ===== -->
 <section class="view" id="view-bank">
-  <div class="view-head"><div><h1 class="view-head__title">Банк</h1><span class="view-head__bar"></span>
-    <p class="view-head__sub"><span class="demo-chip">DEMO</span> Учебные счета в <code>os_bank</code> · разовые проценты 10% при каждом использовании кредита.</p></div></div>
+  <div class="view-head">
+    <div><h1 class="view-head__title">Банк</h1><span class="view-head__bar"></span>
+    <p class="view-head__sub"><span class="demo-chip">DEMO</span> Учебные счета в <code>os_bank</code> · разовые проценты 10% при каждом использовании кредита.</p></div>
+  </div>
 
   <div class="card empty empty--locked" id="bank-locked">
     <div class="empty__icon">🔒</div><h2 class="empty__title">Банк доступен после входа</h2>
-    <p class="empty__text">Войдите по email или через Google OAuth, чтобы открыть счета Debit и Credit.</p>
+    <p class="empty__text">Войдите по email или через Google, чтобы открыть счета Debit и Credit.</p>
     <button class="btn btn--primary" id="btn-bank-login" type="button">Войти в кабинет</button>
   </div>
 
   <div class="issuebox" id="bank-issue" hidden>
     <div class="issuebox__icon">⚠️</div>
     <div class="issuebox__main"><h2 id="bank-issue-title">Проблема с банковскими данными</h2><p id="bank-issue-text"></p></div>
-    <div class="issuebox__actions"><button class="btn btn--sm" id="btn-bank-reread" type="button">↻ Перечитать os_bank</button><button class="btn btn--sm" id="btn-bank-create" type="button">Создать учебные счета</button></div>
+    <div class="issuebox__actions"><button class="btn btn--sm" id="btn-bank-reread" type="button">↻ Перечитать os_bank</button><button class="btn btn--sm btn--primary" id="btn-bank-create" type="button">Создать учебные счета</button></div>
   </div>
 
   <div id="bank-body" hidden>
-    <p class="bank-meta">Владелец счетов: <b id="bank-owner"></b> <span class="demo-chip">DEMO</span></p>
+    <p class="bank-meta">Владелец счетов: <b id="bank-owner">—</b> · стартовые остатки выдаются один раз при отсутствии <code>os_bank</code>.</p>
     <div class="bank-grid">
       <div class="card account account--debit">
-        <div class="account__head"><span class="account__icon"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.1M18 12h.1"/></svg></span>
+        <div class="account__head"><span class="account__icon"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/></svg></span>
           <div><div class="account__name">Debit Account</div><div class="account__sub">Собственные средства</div></div><span class="account__chip">DEBIT</span></div>
         <div class="account__value" id="debit-value">0 ₽</div><div class="account__value-label">Текущий баланс</div>
         <div class="account__stats"><span class="account__stat">Пополнено всего: <b id="debit-topups">0 ₽</b></span><span class="account__stat">Оплачено с Debit: <b id="debit-paid">0 ₽</b></span></div>
         <form class="opform" id="topup-form" novalidate>
           <div class="opform__label">Пополнение извне <span class="tx__code">TOP_UP</span></div>
-          <div class="opform__row"><input class="input" id="topup-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" autocomplete="off"><button class="btn btn--primary" type="submit">Пополнить</button></div>
-          <div class="quick" id="topup-quick"><button class="quick__btn" type="button" data-amount="500">+500</button><button class="quick__btn" type="button" data-amount="1000">+1 000</button><button class="quick__btn" type="button" data-amount="5000">+5 000</button><button class="quick__btn" type="button" data-amount="10000">+10 000</button></div>
+          <div class="opform__row"><input class="input" id="topup-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма пополнения"><button class="btn btn--primary" type="submit">Пополнить</button></div>
+          <div class="quick" id="topup-quick"><button class="quick__btn" data-amount="500" type="button">+500</button><button class="quick__btn" data-amount="1000" type="button">+1 000</button><button class="quick__btn" data-amount="5000" type="button">+5 000</button><button class="quick__btn" data-amount="10000" type="button">+10 000</button></div>
           <div class="form-error" id="topup-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
           <p class="op-preview" id="topup-preview"></p>
         </form>
       </div>
+
       <div class="card account account--credit">
-        <div class="account__head"><span class="account__icon"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h5"/></svg></span>
+        <div class="account__head"><span class="account__icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.8c0-1 1.1-1.8 2.5-1.8s2.5.8 2.5 1.8-1 1.6-2.5 2c-1.5.4-2.5 1-2.5 2s1.1 1.8 2.5 1.8 2.5-.8 2.5-1.8"/></svg></span>
           <div><div class="account__name">Credit Account</div><div class="account__sub">Доступно = лимит − задолженность</div></div><span class="account__chip">CREDIT</span></div>
         <div class="account__value" id="credit-avail">0 ₽</div><div class="account__value-label">Доступный кредит</div>
         <div class="gauge"><div class="gauge__track"><div class="gauge__fill" id="gauge-fill"></div></div>
           <div class="gauge__row"><span>Долг: <b id="gauge-debt">0 ₽</b> · <b id="gauge-pct">0%</b></span><span>Лимит: <b id="gauge-limit">30 000 ₽</b></span></div></div>
         <form class="opform" id="borrow-form" novalidate>
           <div class="opform__label">Credit → Debit · взять из кредита <span class="tx__code">CREDIT_TO_DEBIT</span></div>
-          <div class="opform__row"><input class="input" id="borrow-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" autocomplete="off"><button class="btn btn--primary" type="submit">Перевести</button></div>
+          <div class="opform__row"><input class="input" id="borrow-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма перевода из кредита"><button class="btn btn--admin-solid" type="submit">Перевести</button></div>
           <div class="form-error" id="borrow-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
           <p class="op-preview" id="borrow-preview"></p>
         </form>
         <form class="opform" id="repay-form" novalidate>
           <div class="opform__label">Debit → Credit · погасить долг <span class="tx__code">DEBIT_TO_CREDIT</span></div>
-          <div class="opform__row"><input class="input" id="repay-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" autocomplete="off"><button class="btn btn--primary" type="submit">Погасить</button></div>
+          <div class="opform__row"><input class="input" id="repay-amount" type="text" inputmode="numeric" placeholder="Сумма, ₽" aria-label="Сумма погашения"><button class="btn" type="submit">Погасить</button></div>
           <div class="form-error" id="repay-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
           <p class="op-preview" id="repay-preview"></p>
         </form>
       </div>
     </div>
+
     <div class="card tx-card">
       <div class="tx-card__head"><h2 class="card__title" style="margin:0">История операций</h2>
         <div class="tx-stats"><span class="tx-stat">Операций: <b id="tx-count">0</b></span><span class="tx-stat tx-stat--interest">Проценты всего: <b id="tx-interest">0 ₽</b></span></div></div>
       <div class="controls__chips" id="tx-filters" style="margin:14px 0 6px">
-        <button class="chip-sm is-active" data-txf="all" type="button">Все</button><button class="chip-sm" data-txf="topup" type="button">Пополнения</button><button class="chip-sm" data-txf="transfers" type="button">Переводы</button><button class="chip-sm" data-txf="payments" type="button">Оплаты</button>
+        <button class="chip-sm is-active" data-txf="all" type="button">Все</button>
+        <button class="chip-sm" data-txf="topup" type="button">Пополнения</button>
+        <button class="chip-sm" data-txf="transfers" type="button">Переводы</button>
+        <button class="chip-sm" data-txf="payments" type="button">Оплаты</button>
       </div>
       <div class="tx-list" id="tx-list"></div>
     </div>
@@ -298,10 +306,12 @@
 
 <!-- ===== ИСТОРИЯ ===== -->
 <section class="view" id="view-history">
-  <div class="view-head"><div><h1 class="view-head__title">История заказов</h1><span class="view-head__bar"></span>
+  <div class="view-head">
+    <div><h1 class="view-head__title">История заказов</h1><span class="view-head__bar"></span>
     <p class="view-head__sub">Снимки заказов хранятся в <code>os_orders</code>. Статус оплаты вычисляется по банковской истории.</p></div>
-    <div class="counter" id="history-count" hidden>Заказов: 0</div></div>
-  <div class="issuebox issuebox--soft" id="history-bank-warn" hidden>⚠️ os_bank повреждён — статусы оплаты могут быть неточными. Откройте Банк.</div>
+    <div class="counter" id="history-count" hidden>Заказов: 0</div>
+  </div>
+  <div class="issuebox issuebox--soft" id="history-bank-warn" hidden>⚠️ os_bank повреждён — статусы оплаты неизвестны. Откройте Банк.</div>
   <div class="card empty empty--locked" id="history-locked">
     <div class="empty__icon">🔒</div><h2 class="empty__title">История доступна после входа</h2>
     <p class="empty__text">Войдите по email или через Google, чтобы увидеть свои заказы.</p>
@@ -310,12 +320,12 @@
   <div id="history-body" hidden><div class="orders" id="history-list"></div></div>
 </section>
 
-<!-- ===== АДМИН-ПАНЕЛЬ ===== -->
+<!-- ===== АДМИН ===== -->
 <section class="view" id="view-admin">
   <div class="view-head">
     <div><h1 class="view-head__title">Админ-панель</h1><span class="view-head__bar view-head__bar--admin"></span>
-      <p class="view-head__sub"><span class="demo-chip demo-chip--admin">ADMIN MODE</span> Учебная имитация: <code>isAdmin</code> сбрасывается при выходе или перезагрузке.</p></div>
-    <button class="btn btn--ghost" id="btn-admin-exit" type="button">Выйти из режима</button>
+    <p class="view-head__sub"><span class="demo-chip demo-chip--admin">ADMIN MODE</span> Учебная имитация: <code>isAdmin</code> сбрасывается при выходе или перезагрузке.</p></div>
+    <button class="btn btn--admin" id="btn-admin-exit" type="button">Выйти из режима</button>
   </div>
 
   <div class="subnav" id="admin-subnav">
@@ -331,80 +341,69 @@
     <div class="issuebox__actions"><button class="btn btn--sm" id="btn-admin-reread" type="button">↻ Перечитать</button><button class="btn btn--sm btn--danger" id="btn-admin-recreate" type="button" hidden>Пересоздать каталог</button></div>
   </div>
 
-  <!-- Товары -->
+  <!-- товары -->
   <div id="admin-tab-products">
     <div id="admin-products-body">
       <div class="card admin-toolbar">
-        <div class="search admin-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input search__input" id="ap-search" type="text" placeholder="Поиск по названию или ID…" autocomplete="off"></div>
+        <div class="search admin-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input class="input search__input" id="ap-search" type="text" placeholder="Поиск по названию или ID…" aria-label="Поиск товаров"></div>
         <div class="controls__chips" id="ap-state">
           <button class="chip-sm is-active" data-aps="all" type="button">Все <b>0</b></button>
           <button class="chip-sm" data-aps="active" type="button">Активные <b>0</b></button>
           <button class="chip-sm" data-aps="archived" type="button">Архив <b>0</b></button>
         </div>
-        <select class="input input--select" id="ap-sort" aria-label="Сортировка таблицы">
+        <select class="input input--select" id="ap-sort" aria-label="Сортировка товаров">
           <option value="id-asc">ID ↑</option><option value="id-desc">ID ↓</option>
           <option value="price-asc">Цена ↑</option><option value="price-desc">Цена ↓</option>
           <option value="name">Название А–Я</option>
         </select>
         <span class="muted admin-count" id="ap-count"></span>
       </div>
-      <div class="tablewrap">
-        <table class="atable">
-          <thead><tr><th>ID</th><th>Товар</th><th>Категория</th><th>Цена</th><th>Состояние</th><th class="ta-r">Действия</th></tr></thead>
-          <tbody id="ap-table-body"></tbody>
-        </table>
-      </div>
-      <div class="card admin-form">
+      <div class="tablewrap"><table class="atable">
+        <thead><tr><th>ID</th><th>Товар</th><th>Категория</th><th>Цена</th><th>Состояние</th><th style="text-align:right">Действия</th></tr></thead>
+        <tbody id="ap-table-body"></tbody>
+      </table></div>
+
+      <form class="card admin-form" id="admin-product-form" novalidate>
         <div class="apf-head"><h2 class="card__title" id="apf-title">Новый товар</h2><span class="badge badge--admin" id="apf-idchip">ID auto</span></div>
-        <div class="apf-lookup">
-          <input class="input input--small" id="ap-lookup-id" type="number" min="1" placeholder="ID для правки">
-          <button class="btn btn--sm" id="btn-ap-lookup" type="button">Открыть товар</button>
-          <span class="muted">…или кнопка ✎ в строке таблицы. ID нового товара выдаётся автоматически.</span>
+        <div class="apf-lookup"><span class="muted">Открыть товар</span><input class="input input--small" id="ap-lookup-id" type="text" inputmode="numeric" placeholder="ID" aria-label="ID товара для редактирования"><button class="btn btn--sm" id="btn-ap-lookup" type="button">Открыть</button><span class="muted">…или кнопка ✎ в строке таблицы. ID нового товара выдаётся автоматически.</span></div>
+        <div class="apf-grid">
+          <div class="field"><label class="field__label" for="apf-name">Название <b>*</b></label><input class="input" id="apf-name" type="text"><span class="field__hint">Минимум 2 символа после trim().</span></div>
+          <div class="field"><label class="field__label" for="apf-category">Категория <b>*</b></label><select class="input input--select" id="apf-category"></select><span class="field__hint">Только существующие категории.</span></div>
+          <div class="field"><label class="field__label" for="apf-price">Цена, ₽ <b>*</b></label><input class="input" id="apf-price" type="text" inputmode="numeric"><span class="field__hint">Положительное целое число рублей.</span></div>
+          <div class="field"><label class="field__label" for="apf-emoji">Эмодзи</label><input class="input" id="apf-emoji" type="text" placeholder="📦"><span class="field__hint">Необязательно.</span></div>
         </div>
-        <form id="admin-product-form" novalidate>
-          <div class="apf-grid">
-            <div class="field"><label class="field__label" for="apf-name">Название <b>*</b></label><input class="input" id="apf-name" type="text" placeholder="Например, Мышь"><span class="field__hint">Минимум 2 символа после trim().</span></div>
-            <div class="field"><label class="field__label" for="apf-category">Категория <b>*</b></label><select class="input input--select" id="apf-category"></select><span class="field__hint">Только существующие категории.</span></div>
-            <div class="field"><label class="field__label" for="apf-price">Цена, ₽ <b>*</b></label><input class="input" id="apf-price" type="text" inputmode="numeric" placeholder="1200" autocomplete="off"><span class="field__hint">Положительное целое число рублей: без 0, дробей и отрицательных.</span></div>
-            <div class="field"><label class="field__label" for="apf-emoji">Эмодзи</label><input class="input" id="apf-emoji" type="text" maxlength="8" placeholder="📦"><span class="field__hint">Необязательно, по умолчанию 📦.</span></div>
-          </div>
-          <div class="form-error" id="apf-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
-          <div class="apf-actions">
-            <button class="btn btn--ghost" id="btn-apf-cancel" type="button" hidden>Отменить правку</button>
-            <button class="btn btn--admin-solid" id="btn-apf-submit" type="submit">Создать товар</button>
-          </div>
-        </form>
-      </div>
+        <div class="form-error" id="apf-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+        <div class="apf-actions"><button class="btn" id="btn-apf-cancel" type="button" hidden>Отменить правку</button><button class="btn btn--admin-solid" id="btn-apf-submit" type="submit">Создать товар</button></div>
+      </form>
     </div>
   </div>
 
-  <!-- Категории -->
+  <!-- категории -->
   <div id="admin-tab-categories" hidden>
-    <div class="admin-cats" id="admin-cats-body">
-      <div class="card admin-form">
-        <h2 class="card__title">Категории <span class="muted" id="ac-count"></span></h2>
-        <form class="ac-add" id="ac-add-form" novalidate>
-          <input class="input" id="ac-name" type="text" placeholder="Новая категория, например Аксессуары">
-          <button class="btn btn--admin-solid" type="submit">Добавить</button>
-        </form>
-        <div class="form-error" id="ac-add-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
-        <div class="cat-list" id="ac-list"></div>
-        <p class="checkout__note">Дубли без учёта регистра и пробелов по краям отклоняются. Удаление — только для категорий без товаров, включая архивные.</p>
-      </div>
-      <div class="card admin-form" id="ac-rename" hidden>
-        <h2 class="card__title">Переименование</h2>
-        <p class="muted" id="ac-rename-label"></p>
-        <form id="ac-rename-form" novalidate>
-          <div class="field"><label class="field__label" for="ac-rename-input">Новое название <b>*</b></label><input class="input" id="ac-rename-input" type="text"></div>
-          <div class="form-error" id="ac-rename-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
-          <div class="apf-actions"><button class="btn btn--ghost" id="btn-ac-rename-cancel" type="button">Отмена</button><button class="btn btn--admin-solid" type="submit">Переименовать</button></div>
-        </form>
-        <p class="checkout__note">Категория обновится у всех связанных товаров, включая архивные, одной записью <code>os_catalog</code>. Старые заказы не изменяются.</p>
+    <div id="admin-cats-body">
+      <div class="admin-cats">
+        <div class="card admin-form">
+          <h2 class="card__title">Категории <span class="muted" id="ac-count"></span></h2>
+          <form id="ac-add-form" novalidate><div class="ac-add"><input class="input" id="ac-name" type="text" placeholder="Новая категория…" aria-label="Название новой категории"><button class="btn btn--admin-solid" type="submit">Добавить</button></div>
+            <div class="form-error" id="ac-add-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div></form>
+          <p class="admin-note" style="margin:10px 0 0">Дубли без учёта регистра и пробелов по краям отклоняются. Удаление — только для категорий без товаров, включая архивные.</p>
+          <div class="cat-list" id="ac-list"></div>
+        </div>
+        <div class="card admin-form" id="ac-rename" hidden>
+          <h2 class="card__title">Переименование</h2>
+          <p class="muted" id="ac-rename-label" style="margin:0 0 12px;font-size:13px"></p>
+          <form id="ac-rename-form" novalidate>
+            <div class="field"><label class="field__label" for="ac-rename-input">Новое название <b>*</b></label><input class="input" id="ac-rename-input" type="text"></div>
+            <div class="form-error" id="ac-rename-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
+            <div class="apf-actions"><button class="btn" id="btn-ac-rename-cancel" type="button">Отмена</button><button class="btn btn--admin-solid" type="submit">Переименовать</button></div>
+          </form>
+          <p class="admin-note" style="margin:12px 0 0">Категория обновится у всех связанных товаров, включая архивные, одной записью <code>os_catalog</code>. Старые заказы не изменяются.</p>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Заказы -->
+  <!-- заказы -->
   <div id="admin-tab-orders" hidden>
     <div id="admin-orders-body">
       <div class="card admin-toolbar">
@@ -413,11 +412,9 @@
           <button class="chip-sm" data-aop="paid" type="button">Оплаченные</button>
           <button class="chip-sm" data-aop="unpaid" type="button">Неоплаченные</button>
         </div>
-        <span class="controls__label controls__label--inline">Стадия</span>
-        <select class="input input--select" id="ao-stage-filter" aria-label="Фильтр стадии">
-          <option value="all">Все стадии</option><option value="NEW">NEW — новый</option>
-          <option value="PROCESSING">PROCESSING — в обработке</option><option value="SHIPPED">SHIPPED — отправлен</option>
-          <option value="COMPLETED">COMPLETED — завершён</option>
+        <select class="input input--select" id="ao-stage-filter" aria-label="Фильтр по стадии">
+          <option value="all">Все стадии</option><option value="NEW">NEW — новый</option><option value="PROCESSING">PROCESSING — в обработке</option>
+          <option value="SHIPPED">SHIPPED — отправлен</option><option value="COMPLETED">COMPLETED — завершён</option>
         </select>
         <span class="muted admin-count" id="ao-count"></span>
       </div>
@@ -426,24 +423,24 @@
     </div>
   </div>
 
-  <!-- Аналитика -->
+  <!-- аналитика -->
   <div id="admin-tab-analytics" hidden>
     <div id="analytics-body">
       <div class="an-grid">
-        <div class="an-tile an-tile--green"><span class="stat__label">Активные товары</span><span class="an-tile__value" id="an-active">0</span></div>
+        <div class="an-tile"><span class="stat__label">Активные товары</span><span class="an-tile__value" id="an-active">0</span></div>
         <div class="an-tile an-tile--amber"><span class="stat__label">Архивные товары</span><span class="an-tile__value" id="an-archived">0</span></div>
         <div class="an-tile"><span class="stat__label">Всего заказов</span><span class="an-tile__value" id="an-total">0</span></div>
         <div class="an-tile an-tile--green"><span class="stat__label">Оплаченные</span><span class="an-tile__value" id="an-paid">0</span></div>
         <div class="an-tile an-tile--amber"><span class="stat__label">Неоплаченные</span><span class="an-tile__value" id="an-unpaid">0</span></div>
         <div class="an-tile an-tile--orange"><span class="stat__label">Сумма продаж</span><span class="an-tile__value" id="an-sales">0 ₽</span></div>
-        <div class="an-tile an-tile--orange"><span class="stat__label">Средний чек</span><span class="an-tile__value" id="an-avg">0 ₽</span></div>
-        <div class="an-tile an-tile--cyan"><span class="stat__label">Продано единиц</span><span class="an-tile__value" id="an-units">0</span></div>
+        <div class="an-tile an-tile--cyan"><span class="stat__label">Средний чек</span><span class="an-tile__value" id="an-avg">0 ₽</span></div>
+        <div class="an-tile an-tile--green"><span class="stat__label">Продано единиц</span><span class="an-tile__value" id="an-units">0</span></div>
       </div>
       <div class="card an-rating">
-        <div class="an-rating__head"><h2 class="card__title" style="margin:0">Популярные товары</h2><span class="muted">топ-5 · по единицам из оплаченных снимков заказов</span></div>
+        <div class="an-rating__head"><h2 class="card__title" style="margin:0">Популярные товары</h2><span class="muted" style="font-size:12.5px">топ-5 · по единицам из оплаченных снимков заказов</span></div>
         <div class="rating-list" id="an-rating"></div>
         <div class="empty" id="an-rating-empty" hidden><div class="empty__icon">📭</div><h2 class="empty__title">Продаж пока нет</h2><p class="empty__text">Оплатите заказ через Банк — рейтинг появится здесь.</p></div>
-        <p class="checkout__note" id="an-pay-split"></p>
+        <p class="admin-note" id="an-pay-split" style="margin-top:14px"></p>
       </div>
       <p class="admin-note">В сумму продаж входят только <code>total</code> оплаченных заказов (<code>PAYMENT_DEBIT</code> / <code>PAYMENT_CREDIT</code> в <code>os_bank</code>). Пополнения, переводы, погашения и проценты Credit не учитываются. Данные за всё время: фильтры таблицы заказов на аналитику не влияют. Архивные товары участвуют в исторических продажах по сохранённым снимкам.</p>
     </div>
@@ -453,8 +450,8 @@
 
 <footer class="footer">
   <div class="footer__line"></div>
-  <p><strong>ONLINE SHOPPING v5.0</strong> · учебный проект (ТЗ №5) · HTML / CSS / JS / DOM</p>
-  <p>Каталог: <code>products.json</code> → <code>os_catalog</code> · Данные: <code>os_profile</code> <code>os_cart</code> <code>os_orders</code> <code>os_bank</code> <code>os_order_admin</code> · Google-вход — OAuth 2.0 (GIS) · оплата и админ-режим — учебная имитация.</p>
+  <p><strong>ONLINE SHOPPING v6.0</strong> · учебный проект (ТЗ №6) · HTML / CSS / JS / DOM</p>
+  <p>Данные: <code>os_profile</code> <code>os_catalog</code> <code>os_cart</code> <code>os_orders</code> <code>os_bank</code> <code>os_order_admin</code> · оплата и админ-режим — учебная имитация.</p>
 </footer>
 
 <!-- ===== DRAWER ===== -->
@@ -467,7 +464,7 @@
     <p class="drawer__desc" id="drawer-desc"></p>
     <div class="drawer__price" id="drawer-price">0 ₽</div>
     <div class="drawer__buy">
-      <div class="stepper stepper--lg"><button class="stepper__btn" id="btn-drawer-minus" type="button">−</button><span class="stepper__qty" id="drawer-qty">1</span><button class="stepper__btn" id="btn-drawer-plus" type="button">+</button></div>
+      <div class="stepper stepper--lg"><button class="stepper__btn" id="btn-drawer-minus" type="button" aria-label="Уменьшить">−</button><span class="stepper__qty" id="drawer-qty">1</span><button class="stepper__btn" id="btn-drawer-plus" type="button" aria-label="Увеличить">+</button></div>
       <button class="btn btn--primary btn--lg" id="btn-drawer-add" type="button">Добавить в корзину</button>
     </div>
     <p class="drawer__note" id="drawer-archive-note" hidden>🗃️ Товар в архиве: он скрыт из каталога и недоступен для новой покупки. История заказов сохраняется.</p>
@@ -475,10 +472,10 @@
   </div>
 </aside>
 
-<!-- ===== CONFIRM MODAL ===== -->
+<!-- ===== CONFIRM ===== -->
 <div class="modal" id="confirm-modal" hidden>
   <div class="modal__scrim" id="confirm-scrim"></div>
-  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal__card">
     <div class="modal__icon">⚠️</div>
     <h2 class="modal__title" id="confirm-title"></h2>
     <p class="modal__text" id="confirm-text"></p>
@@ -487,6 +484,5 @@
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script src="script.js"></script>
 </body>
 </html>
