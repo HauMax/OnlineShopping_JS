@@ -240,7 +240,7 @@ export function resetFilterInputs() { els.searchInput.value = ''; els.priceMin.v
 // карточки товаров или пустое состояние
 export function renderProducts(list, { catalogEmpty }) {
   if (catalogEmpty) { // товаров нет вообще — исходные не возвращаются автоматически
-    els.catalogGrid.innerHTML = '<div class="card empty empty--grid"><div class="empty__icon">📦</div><h2 class="empty__title">Каталог пуст</h2><p class="empty__text" style="margin:0">Товары появятся после добавления в админ-панели. Исходные товары автоматически не возвращаются.</p></div>';
+    els.catalogGrid.innerHTML = '<div class="card empty empty--grid"><div class="empty__icon">📦</div><h2 class="empty__title">Каталог пуст</h2><p class="empty__text u-m0">Товары появятся после добавления в админ-панели. Исходные товары автоматически не возвращаются.</p></div>';
     return;
   }
   if (list.length === 0) { // фильтры ничего не нашли
@@ -613,7 +613,7 @@ export function renderAdminProducts(vm) {
   els.apSort.value = vm.sort;
   els.apCount.textContent = 'Показано ' + vm.shown + ' из ' + vm.total + ' · активных ' + vm.active + ' · архив ' + vm.archived;
   if (vm.list.length === 0) {
-    els.apTableBody.innerHTML = '<tr><td colspan="6"><div class="empty empty--table"><div class="empty__icon">🔍</div><h2 class="empty__title">Товары не найдены</h2><p class="empty__text" style="margin:0">Измените поиск или фильтр состояния.</p></div></td></tr>';
+    els.apTableBody.innerHTML = '<tr><td colspan="6"><div class="empty empty--table"><div class="empty__icon">🔍</div><h2 class="empty__title">Товары не найдены</h2><p class="empty__text u-m0">Измените поиск или фильтр состояния.</p></div></td></tr>';
     return;
   }
   let h = '';
@@ -660,7 +660,7 @@ export function renderAdminCategories(vm) {
       '<button class="btn btn--sm btn--danger" data-acd="' + esc(r.name) + '" type="button">Удалить</button>' +
       '</span></div>';
   }
-  els.acList.innerHTML = h || '<div class="empty empty--table"><div class="empty__icon">🏷️</div><h2 class="empty__title">Категорий нет</h2><p class="empty__text" style="margin:0">Добавьте первую категорию выше.</p></div>';
+  els.acList.innerHTML = h || '<div class="empty empty--table"><div class="empty__icon">🏷️</div><h2 class="empty__title">Категорий нет</h2><p class="empty__text u-m0">Добавьте первую категорию выше.</p></div>';
   if (!vm.renameTarget) els.acRename.hidden = true; // цель переименования исчезла
 }
 // открыть карточку переименования

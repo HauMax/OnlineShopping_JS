@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#09090b">
-<title>Online Shopping v7.0 — каталог, корзина, банк, админ-панель</title>
-<meta name="description" content="Учебный магазин: каталог, корзина, банк, заказы и админ-панель. ТЗ №7 — ES-модули.">
+<title>Online Shopping v8.0 — каталог, корзина, банк, админ-панель</title>
+<meta name="description" content="Учебный магазин: каталог, корзина, банк, заказы и админ-панель. ТЗ №8 — дизайн-система и адаптив поверх ES-модулей.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="./styles/main.css">
 </head>
 <body>
-<noscript><div class="load-error" style="margin:20px">Для работы магазина включите JavaScript.</div></noscript>
+<noscript><div class="load-error u-m-lg">Для работы магазина включите JavaScript.</div></noscript>
 
 <div class="bg" aria-hidden="true">
   <div class="bg__aurora"></div>
@@ -33,7 +33,7 @@
         <path fill="none" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" d="M8.6 9.5V6.4a3.4 3.4 0 0 1 6.8 0v3.1"/>
       </svg>
       <span class="brand__text">ONLINESHOPPING</span>
-      <span class="brand__ver">v7.0</span>
+      <span class="brand__ver">v8.0</span>
     </button>
 
     <nav class="nav" aria-label="Разделы магазина">
@@ -345,7 +345,7 @@
       <div class="admin-cta">
         <div>
           <b>Режим администратора</b>
-          <p class="muted" style="margin:4px 0 0;font-size:12.5px">Учебная имитация: флаг <code>isAdmin</code> живёт до выхода или перезагрузки.</p>
+          <p class="muted">Учебная имитация: флаг <code>isAdmin</code> живёт до выхода или перезагрузки.</p>
         </div>
         <button class="btn btn--admin" id="btn-admin-toggle" type="button"><span id="admin-toggle-label">Режим администратора</span></button>
       </div>
@@ -456,13 +456,13 @@
 
       <div class="card tx-card">
         <div class="tx-card__head">
-          <h2 class="card__title" style="margin:0">История операций</h2>
+          <h2 class="card__title">История операций</h2>
           <div class="tx-stats">
             <span class="tx-stat">Операций: <b id="tx-count">0</b></span>
             <span class="tx-stat tx-stat--interest">Проценты всего: <b id="tx-interest">0 ₽</b></span>
           </div>
         </div>
-        <div class="controls__chips" id="tx-filters" style="margin:14px 0 6px">
+        <div class="controls__chips" id="tx-filters">
           <button class="chip-sm is-active" data-txf="all" type="button">Все</button>
           <button class="chip-sm" data-txf="topup" type="button">Пополнения</button>
           <button class="chip-sm" data-txf="transfers" type="button">Переводы</button>
@@ -546,7 +546,7 @@
 
         <div class="tablewrap">
           <table class="atable">
-            <thead><tr><th>ID</th><th>Товар</th><th>Категория</th><th>Цена</th><th>Состояние</th><th style="text-align:right">Действия</th></tr></thead>
+            <thead><tr><th>ID</th><th>Товар</th><th>Категория</th><th>Цена</th><th>Состояние</th><th class="u-ta-r">Действия</th></tr></thead>
             <tbody id="ap-table-body"></tbody>
           </table>
         </div>
@@ -602,11 +602,11 @@
             </form>
             <div class="form-error" id="ac-add-error" hidden><span class="form-error__icon">!</span><span class="form-error__text"></span></div>
             <div class="cat-list" id="ac-list"></div>
-            <p class="admin-note" style="margin-top:14px">Дубли без учёта регистра и пробелов по краям отклоняются. Удаление — только для категорий без товаров, включая архивные.</p>
+            <p class="admin-note u-mt-md">Дубли без учёта регистра и пробелов по краям отклоняются. Удаление — только для категорий без товаров, включая архивные.</p>
           </div>
           <div class="card admin-form" id="ac-rename" hidden>
             <h2 class="card__title">Переименование</h2>
-            <p class="muted" id="ac-rename-label" style="margin:0 0 14px;font-size:13px"></p>
+            <p class="muted admin-form__lead" id="ac-rename-label"></p>
             <form id="ac-rename-form" novalidate>
               <div class="field">
                 <label class="field__label" for="ac-rename-input">Новое название <b>*</b></label>
@@ -618,7 +618,7 @@
                 <button class="btn btn--admin-solid" type="submit">Переименовать</button>
               </div>
             </form>
-            <p class="admin-note" style="margin-top:14px">Категория обновится у всех связанных товаров, включая архивные, одной записью <code>os_catalog</code>. Старые заказы не изменяются.</p>
+            <p class="admin-note u-mt-md">Категория обновится у всех связанных товаров, включая архивные, одной записью <code>os_catalog</code>. Старые заказы не изменяются.</p>
           </div>
         </div>
       </div>
@@ -661,14 +661,14 @@
           <div class="an-tile"><span class="stat__label">Продано единиц</span><span class="an-tile__value" id="an-units">0</span></div>
         </div>
         <div class="card an-rating">
-          <div class="an-rating__head"><h2 class="card__title" style="margin:0">Популярные товары</h2><span class="muted" style="font-size:12.5px">топ-5 · по единицам из оплаченных снимков заказов</span></div>
+          <div class="an-rating__head"><h2 class="card__title" style="margin:0">Популярные товары</h2><span class="muted">топ-5 · по единицам из оплаченных снимков заказов</span></div>
           <div class="rating-list" id="an-rating"></div>
           <div class="empty" id="an-rating-empty" hidden>
             <div class="empty__icon">📭</div>
             <h2 class="empty__title">Продаж пока нет</h2>
-            <p class="empty__text" style="margin:0">Оплатите заказ через Банк — рейтинг появится здесь.</p>
+            <p class="empty__text u-m0">Оплатите заказ через Банк — рейтинг появится здесь.</p>
           </div>
-          <p class="admin-note" id="an-pay-split" style="margin-top:14px"></p>
+          <p class="admin-note u-mt-md" id="an-pay-split"></p>
         </div>
         <p class="admin-note">В сумму продаж входят только <code>total</code> оплаченных заказов (<code>PAYMENT_DEBIT</code> / <code>PAYMENT_CREDIT</code> в <code>os_bank</code>). Пополнения, переводы, погашения и проценты Credit не учитываются. Данные за всё время: фильтры таблицы заказов на аналитику не влияют. Архивные товары участвуют в исторических продажах по сохранённым снимкам.</p>
       </div>
@@ -678,7 +678,7 @@
 
 <footer class="footer">
   <div class="footer__line"></div>
-  <p><strong>ONLINE SHOPPING v7.0</strong> · учебный проект (ТЗ №7) · HTML / CSS / JS / ES Modules</p>
+  <p><strong>ONLINE SHOPPING v8.0</strong> · учебный проект (ТЗ №8) · HTML / CSS / JS / ES Modules</p>
   <p>Данные: <code>os_profile</code> <code>os_catalog</code> <code>os_cart</code> <code>os_orders</code> <code>os_bank</code> <code>os_order_admin</code> · оплата и админ-режим — учебная имитация.</p>
 </footer>
 

@@ -1,0 +1,38 @@
+/* ============================================================
+   tokens.css — дизайн-токены Online Shopping v8.0 (ТЗ №8).
+   Единственное место объявления общих значений: менять тему здесь.
+   Группы: цвета / типографика / отступы / размеры и форма.
+   ============================================================ */
+:root{
+  /* --- Цвета: база --- */
+  --bg0:#09090b;--bg1:#101014;--surface:#17171c;--surface2:#1e1e25;--line:#2a2a33;--line2:#3a3a45;
+  --text:#f4f4f5;--muted:#a1a1aa;--faint:#71717a;
+  --orange:#f97316;--orange2:#fb923c;--amber:#fbbf24;--cyan:#38bdf8;--magenta:#f472b6;--lime:#a3e635;
+  --violet:#a78bfa;--violet2:#8b5cf6;--teal:#2dd4bf;--green:#4ade80;--red:#f87171;--blue:#60a5fa;
+  --grad-primary:linear-gradient(135deg,#fbbf24,#f97316 55%,#ea580c);
+  --grad-admin:linear-gradient(135deg,#c4b5fd,#8b5cf6 55%,#6d28d9);
+  --grad-card:linear-gradient(180deg,#1a1a21,#141419);
+  --shadow-card:0 10px 30px rgba(0,0,0,.35);--glow-orange:0 6px 22px rgba(249,115,22,.32);--glow-admin:0 6px 22px rgba(139,92,246,.35);
+  --r-lg:18px;--r-md:12px;--r-sm:9px;
+  --font-display:"Unbounded","Segoe UI",Arial,sans-serif;--font-body:"Inter","Segoe UI",Arial,sans-serif;
+  --topbar-h:118px; /* mobile-first: компактная шапка; ≥1100px → 66px (responsive.css) */
+  /* --- Цвета: семантические роли (ссылаются на базовые) --- */
+  --color-primary:var(--orange);   /* основной цвет действий: фокус, hover, акценты */
+  --color-success:var(--green);    /* успех, оплачено, активен, завершён */
+  --color-danger:var(--red);       /* ошибка, удаление, недоступно */
+  --color-warning:var(--amber);    /* предупреждение, архив, ожидание оплаты */
+  --color-info:var(--blue);        /* информация, загрузка, в обработке */
+  --color-admin:var(--violet);     /* идентичность админ-режима */
+  /* --- Типографика --- */
+  --fs-base:14px;                  /* размер обычного текста */
+  --fs-card-title:18px;            /* заголовок карточки / пустого состояния */
+  --fs-title:clamp(24px,4vw,38px); /* заголовок раздела */
+  /* --- Отступы: единая шкала --- */
+  --space-xs:6px;
+  --space-sm:10px;
+  --space-md:16px;
+  --space-lg:24px;
+  --space-xl:40px;
+  /* --- Размеры и форма --- */
+  --container:1180px;              /* максимальная ширина контента */
+}

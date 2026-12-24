@@ -1,0 +1,54 @@
+/* ============================================================
+   responsive.css — адаптация, mobile-first (min-width).
+   Базовые файлы держат компактный макет; здесь только расширения.
+   Контрольные точки ТЗ: 375 → 1 колонка, 768 → 2, 1440 → ≥3.
+   ============================================================ */
+@media (min-width:560px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .controls__label{min-width:86px}
+  .pay-grid{grid-template-columns:1fr 1fr}
+  .apf-grid{grid-template-columns:1fr 1fr}
+  .opform__row{flex-direction:row}
+  .opform__row .btn{width:auto}
+  .subnav{overflow:visible;flex-wrap:wrap;padding-bottom:0}
+  .an-grid{gap:14px}
+}
+@media (min-width:600px){
+  .tx{flex-wrap:nowrap}
+  .tx__sums{flex-direction:column;width:auto;padding-left:0;align-items:flex-end}
+  .order__pay{margin-left:auto;width:auto}
+  .issuebox{flex-direction:row}
+}
+@media (min-width:760px){
+  .topbar__inner{gap:12px;padding:8px 20px}
+  .fxchip__label,.shieldbtn__label{display:inline}
+  .fxchip,.shieldbtn{padding:7px 12px}
+  .page{padding-left:20px;padding-right:20px}
+  .cart-item__total{order:0;margin-left:0}
+  .stepper{order:0}
+  .cart-summary{flex-direction:row;align-items:center}
+  .cart-summary__actions .btn{flex:initial}
+  .profile__stats{grid-template-columns:repeat(3,1fr)}
+  .drawer__buy{flex-direction:row}
+  .admin-count{margin-left:auto;width:auto}
+  .rating-row{grid-template-columns:30px 58px minmax(120px,1fr) minmax(80px,220px) 78px}
+  .rating-bar{grid-column:auto;order:0}
+}
+@media (min-width:900px){
+  .grid{grid-template-columns:repeat(3,1fr);gap:18px}
+  .checkout{grid-template-columns:1.15fr .85fr}
+  .checkout__summary{position:sticky;top:calc(var(--topbar-h) + 20px);order:0}
+  .auth{grid-template-columns:1fr 1fr}
+  .bank-grid{grid-template-columns:1fr 1fr}
+  .admin-cats{grid-template-columns:1.2fr .8fr}
+}
+@media (min-width:1100px){
+  :root{--topbar-h:66px}
+  .nav{order:0;width:auto;margin-left:auto;overflow:visible;padding-bottom:0}
+  .userchip{margin-left:0}
+  .apf-grid{grid-template-columns:1.3fr 1fr 1fr .6fr}
+  .an-grid{grid-template-columns:repeat(4,1fr)}
+}
+@media (min-width:1200px){
+  .grid{grid-template-columns:repeat(4,1fr)}
+}
