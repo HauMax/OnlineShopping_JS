@@ -1,54 +1,64 @@
 // ===== bank.js — счета, переводы, проценты, погашение, оплата. Единственный источник факта оплаты. =====
-import { BANK_START, CREDIT_RATE, PAY_TYPES } from './constants.js';
-import { parseAmount } from './validators.js';
-import { formatPrice } from './format.js';
-import * as store from './store.js';
+import { BANK_START, CREDIT_RATE, PAY_TYPES } from './constants.js'; // стартовые суммы, 10%, типы оплат
+import { parseAmount } from './validators.js';                       // общая проверка суммы
+import { formatPrice } from './format.js';                           // деньги для текстов ошибок
+import * as store from './store.js';                                 // состояние + подтверждённая запись
 
+// состояние банка одним словом: guest / corrupt / foreign / missing / ready
 export function bankStatus() {
   if (!store.isLoggedIn() || !store.getProfile()) return 'guest';
   if (store.getBankIssue() === 'corrupt') return 'corrupt';
   const b = store.getBank();
-  if (b && b.userEmail !== store.getProfile().email) return 'foreign';
+  if (b && b.userEmail !== store.getProfile().email) return 'foreign'; // счета чужого профиля
   if (!b) return 'missing';
   return 'ready';
 }
+
+// счета принадлежат другому email
 export function isForeign() {
   const b = store.getBank();
   return !!(b && store.getProfile() && b.userEmail !== store.getProfile().email);
 }
+
+// можно ли доверять статусам оплаты (заказы и банк целы, счета свои)
 export function paymentKnown() { return !store.getOrdersIssue() && store.getBankIssue() !== 'corrupt' && !isForeign(); }
 
-export function createBankFresh() { // стартовые остатки — только при отсутствии os_bank
+// создать счета с нуля: 10 000 ₽ Debit и лимит 30 000 ₽
+export function createBankFresh() {
   const fresh = { userEmail: store.getProfile().email, debitBalance: BANK_START.debit, creditLimit: BANK_START.limit, creditDebt: 0, transactions: [] };
-  const res = store.commitBank(fresh);
+  const res = store.commitBank(fresh); // проверка → запись → память
   if (!res.ok) return { ok: false, error: 'Не удалось сохранить os_bank — счета не созданы' };
   return { ok: true };
 }
+
+// создать счета только если их нет; повреждённые деньгами не «чиним»
 export function ensureBank() { return bankStatus() === 'missing' ? createBankFresh() : null; }
 
-export function creditInterest(amount) { return Math.round(amount * CREDIT_RATE); } // единственная формула процентов
+// разовые проценты 10% — единственная формула в проекте
+export function creditInterest(amount) { return Math.round(amount * CREDIT_RATE); }
 
-export function computeOperation(b, type, amount) { // расчёт новых остатков
+// чистый расчёт новых остатков: банк не меняет, возвращает {debit, debt, interest} или {error}
+export function computeOperation(b, type, amount) {
   let debit = b.debitBalance, debt = b.creditDebt, interest = 0;
-  const avail = b.creditLimit - debt;
+  const avail = b.creditLimit - debt; // доступный кредит
   switch (type) {
-    case 'TOP_UP': debit += amount; break;
-    case 'CREDIT_TO_DEBIT':
+    case 'TOP_UP': debit += amount; break; // пополнение извне
+    case 'CREDIT_TO_DEBIT': // взять из кредита: проценты сразу в долг
       interest = creditInterest(amount);
       if (amount + interest > avail) return { error: 'Недостаточно доступного кредита: нужно ' + formatPrice(amount + interest) + ' (с процентами ' + formatPrice(interest) + '), доступно ' + formatPrice(avail) + '.' };
       debit += amount; debt += amount + interest;
       break;
-    case 'DEBIT_TO_CREDIT':
+    case 'DEBIT_TO_CREDIT': // погашение: не больше долга и не больше Debit
       if (debt === 0) return { error: 'Задолженности нет — погашать нечего.' };
       if (amount > debt) return { error: 'Сумма больше текущего долга (' + formatPrice(debt) + ').' };
       if (amount > debit) return { error: 'Недостаточно средств на Debit (' + formatPrice(debit) + ').' };
       debit -= amount; debt -= amount;
       break;
-    case 'PAYMENT_DEBIT':
+    case 'PAYMENT_DEBIT': // оплата заказа своими средствами
       if (amount > debit) return { error: 'Недостаточно средств на Debit: нужно ' + formatPrice(amount) + ', доступно ' + formatPrice(debit) + '.' };
       debit -= amount;
       break;
-    case 'PAYMENT_CREDIT':
+    case 'PAYMENT_CREDIT': // оплата заказа в кредит: сумма + 10% в долг
       interest = creditInterest(amount);
       if (amount + interest > avail) return { error: 'Кредитный лимит превышен: нужно ' + formatPrice(amount + interest) + ' (с процентами ' + formatPrice(interest) + '), доступно ' + formatPrice(avail) + '.' };
       debt += amount + interest;
@@ -59,26 +69,30 @@ export function computeOperation(b, type, amount) { // расчёт новых �
   if (!Number.isSafeInteger(debt) || debt < 0 || debt > b.creditLimit) return { error: 'Итоговый долг выходит за допустимый диапазон.' };
   return { debit, debt, interest };
 }
+
+// следующий номер операции
 function nextTxId(b) { let m = 0; for (const t of b.transactions) if (t.id > m) m = t.id; return m + 1; }
 
-export function getPaidTxByOrder() { // Map orderId → tx: один заказ учитывается один раз
+// карта оплат orderId → операция: единственный источник факта оплаты для истории/админа/аналитики
+export function getPaidTxByOrder() {
   const map = new Map();
   const b = store.getBank();
   if (b && !isForeign()) for (const t of b.transactions) if (PAY_TYPES.includes(t.type) && t.orderId !== null) map.set(t.orderId, t);
   return map;
 }
 
+// выполнить операцию: проверки → расчёт → запись операции → обновление состояния
 export function commitBankOp(type, amount, orderId) {
   const st = bankStatus();
   if (st === 'guest') return { ok: false, error: 'Сначала выполните учебный вход.' };
   if (st === 'corrupt') return { ok: false, error: 'os_bank повреждён — операции заблокированы, счета не перезаписаны.' };
   if (st === 'foreign') return { ok: false, error: 'Счета принадлежат другому профилю — операции заблокированы.' };
   if (st !== 'ready') return { ok: false, error: 'Учебные счета не созданы.' };
-  if (orderId !== null && getPaidTxByOrder().has(orderId)) return { ok: false, error: 'Заказ №' + orderId + ' уже оплачен — повторное списание запрещено.' };
+  if (orderId !== null && getPaidTxByOrder().has(orderId)) return { ok: false, error: 'Заказ №' + orderId + ' уже оплачен — повторное списание запрещено.' }; // один клик = одна оплата
   const b = store.getBank();
   const calc = computeOperation(b, type, amount);
   if (calc.error) return { ok: false, error: calc.error };
-  const tx = {
+  const tx = { // запись в историю операций
     id: nextTxId(b), createdAt: new Date().toISOString(), type,
     amount, interest: calc.interest, orderId: orderId === null ? null : orderId,
     debitAfter: calc.debit, debtAfter: calc.debt
@@ -88,6 +102,8 @@ export function commitBankOp(type, amount, orderId) {
   if (!res.ok) return { ok: false, error: res.reason === 'write' ? 'Не удалось сохранить os_bank. Счета не изменены — попробуйте ещё раз.' : 'Проверка целостности не пройдена — операция отменена.' };
   return { ok: true, tx };
 }
+
+// оплатить заказ: проверки владельца, суммы и способа → банковская операция
 export function payOrder(orderId) {
   if (!store.isLoggedIn() || !store.getProfile()) return { ok: false, error: 'Сначала выполните учебный вход.' };
   if (store.getOrdersIssue()) return { ok: false, error: 'os_orders повреждён — оплата заблокирована.' };
@@ -101,11 +117,12 @@ export function payOrder(orderId) {
   return res.ok ? { ok: true, order: o } : res;
 }
 
-export function previewFor(type, raw) { // предпросмотр операции
+// живой предпросмотр под полем: подсказка, ошибка или будущие остатки
+export function previewFor(type, raw) {
   if (bankStatus() !== 'ready') return { text: '', cls: '' };
   const b = store.getBank();
   const t = String(raw).trim();
-  if (t === '') {
+  if (t === '') { // поле пустое — показываем правило ввода
     if (type === 'TOP_UP') return { text: 'Целое число рублей, например 500 или 2500.', cls: '' };
     if (type === 'CREDIT_TO_DEBIT') {
       const avail = b.creditLimit - b.creditDebt;
@@ -125,6 +142,7 @@ export function previewFor(type, raw) { // предпросмотр операц
   return { text: 'Долг после: ' + formatPrice(c.debt) + ' · Debit после: ' + formatPrice(c.debit), cls: 'is-ok' };
 }
 
+// числа для карточек банка: балансы, суммы пополнений/оплат, долг и доля шкалы
 export function getBankStats() {
   const b = store.getBank();
   const topSum = b.transactions.filter((t) => t.type === 'TOP_UP').reduce((s, t) => s + t.amount, 0);
@@ -135,11 +153,13 @@ export function getBankStats() {
     pct: Math.round((b.creditDebt / b.creditLimit) * 100), ratio: b.creditDebt / b.creditLimit
   };
 }
+
+// модель списка операций: итоги по всем, строки — по фильтру и сортировке ID ↓
 export function getTransactionsView() {
   const b = store.getBank();
   const all = b.transactions;
   const f = store.getSession().txFilter;
-  const match = (t) => f === 'all'
+  const match = (t) => f === 'all' // Все / Пополнения / Переводы / Оплаты
     || (f === 'topup' && t.type === 'TOP_UP')
     || (f === 'transfers' && (t.type === 'CREDIT_TO_DEBIT' || t.type === 'DEBIT_TO_CREDIT'))
     || (f === 'payments' && PAY_TYPES.includes(t.type));

@@ -1,19 +1,20 @@
 // ===== catalog.js — товары, категории, поиск, сортировка, архив и проверка ссылок перед удалением. =====
-import { HUES, CAT_HUE_MAP, CAT_HUES, ALL_CATEGORY, START_CATEGORIES } from './constants.js';
-import { parseAmount, normCat } from './validators.js';
-import * as store from './store.js';
+import { HUES, CAT_HUE_MAP, CAT_HUES, ALL_CATEGORY, START_CATEGORIES } from './constants.js'; // палитра и стартовые категории
+import { parseAmount, normCat } from './validators.js';                                      // проверка цены и нормализация имени
+import * as store from './store.js';                                                         // общее состояние + запись
 
-export async function fetchSeedProducts() { // стартовые товары из products.json
+// тянет стартовые товары из products.json (посев только при отсутствии os_catalog)
+export async function fetchSeedProducts() {
   try {
     const res = await fetch('products.json', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error('ожидался массив');
-    const valid = data
+    const valid = data // оставляем только корректные товары
       .filter((p) => p && Number.isInteger(p.id) && typeof p.name === 'string' && typeof p.category === 'string' && Number.isSafeInteger(p.price) && p.price > 0)
       .map((p) => ({
         id: p.id, name: p.name, category: p.category, price: p.price,
-        emoji: typeof p.emoji === 'string' && p.emoji ? p.emoji : '📦',
+        emoji: typeof p.emoji === 'string' && p.emoji ? p.emoji : '📦', // значения по умолчанию
         hue: typeof p.hue === 'string' && p.hue ? p.hue : 'amber',
         desc: typeof p.desc === 'string' ? p.desc : ''
       }));
@@ -21,7 +22,10 @@ export async function fetchSeedProducts() { // стартовые товары �
   } catch (err) { return { ok: false, error: err }; }
 }
 
+// цвет товара: из палитры или запасной amber
 export function hueOf(p) { return p && HUES.includes(p.hue) ? p.hue : 'amber'; }
+
+// цвет категории: карта → цвет её товара → палитра по индексу
 export function catHue(cat, idx) {
   if (CAT_HUE_MAP[cat]) return CAT_HUE_MAP[cat];
   const p = store.getProducts().find((x) => x.category === cat);
@@ -29,6 +33,7 @@ export function catHue(cat, idx) {
   return CAT_HUES[idx % CAT_HUES.length];
 }
 
+// guard: каталог повреждён или не загружен — правки запрещены
 export function requireCatalogOk() {
   if (store.getCatalogIssue() || !store.getCatalog()) {
     return { ok: false, error: 'Каталог недоступен: os_catalog повреждён или не загружен. Перечитайте хранилище — данные не изменены.' };
@@ -37,11 +42,13 @@ export function requireCatalogOk() {
 }
 
 // ---- фильтры покупателя (только активные товары) ----
+
+// модель чипов: «Все товары» + категории со счётчиком активных товаров
 export function getCategoryChips() {
   const s = store.getSession();
   const c = store.getCatalog();
   const cats = c ? c.categories : [];
-  if (s.selectedCategory !== ALL_CATEGORY && !cats.includes(s.selectedCategory)) store.setSession({ selectedCategory: ALL_CATEGORY });
+  if (s.selectedCategory !== ALL_CATEGORY && !cats.includes(s.selectedCategory)) store.setSession({ selectedCategory: ALL_CATEGORY }); // выбранная категория исчезла
   const active = store.getProducts().filter((p) => !p.isArchived);
   const chips = [{ name: ALL_CATEGORY, hue: 'all', count: active.length, active: store.getSession().selectedCategory === ALL_CATEGORY }];
   cats.forEach((cName, i) => {
@@ -49,14 +56,18 @@ export function getCategoryChips() {
   });
   return chips;
 }
+
+// активные товары категории (архив скрыт от покупателя)
 function getProductsByCategory(cat) {
   const out = [];
   for (const p of store.getProducts()) {
-    if (p.isArchived) continue; // архив скрыт из каталога покупателя
+    if (p.isArchived) continue;
     if (cat === ALL_CATEGORY || p.category === cat) out.push(p);
   }
   return out;
 }
+
+// цепочка фильтров: категория → поиск по названию → диапазон цен
 export function getFilteredProducts() {
   const s = store.getSession();
   let list = getProductsByCategory(s.selectedCategory);
@@ -66,12 +77,20 @@ export function getFilteredProducts() {
   if (s.priceMax !== null) list = list.filter((p) => p.price <= s.priceMax);
   return list;
 }
+
+// сортировка по цене (asc/desc), меняет массив на месте
 export function sortProducts(list, dir) {
   if (dir === 'asc') list.sort((a, b) => a.price - b.price);
   else if (dir === 'desc') list.sort((a, b) => b.price - a.price);
 }
+
+// запомнить выбранную категорию
 export function setCategory(cat) { store.setSession({ selectedCategory: cat }); }
+
+// запомнить направление сортировки
 export function setSort(dir) { store.setSession({ sortDirection: dir }); }
+
+// проверить и применить поиск + цены (min ≤ max, неотрицательные)
 export function applyFilters(searchRaw, minRaw, maxRaw) {
   let min = null, max = null;
   if (minRaw !== '') { min = Number(minRaw); if (!Number.isFinite(min) || min < 0) return { ok: false, error: 'Минимальная цена должна быть неотрицательным числом' }; }
@@ -80,17 +99,21 @@ export function applyFilters(searchRaw, minRaw, maxRaw) {
   store.setSession({ searchQuery: searchRaw, priceMin: min, priceMax: max });
   return { ok: true };
 }
+
+// сбросить поиск, цены, категорию и сортировку
 export function resetFilters() {
   store.setSession({ searchQuery: '', priceMin: null, priceMax: null, selectedCategory: ALL_CATEGORY, sortDirection: 'none' });
 }
 
 // ---- админ: таблица товаров ----
+
+// модель таблицы: счётчики, поиск по имени/ID, фильтр состояния, 5 сортировок
 export function getAdminProductsView() {
   const s = store.getSession();
   const products = store.getProducts();
   const active = products.filter((p) => !p.isArchived).length;
   const archived = products.length - active;
-  let list = products.slice();
+  let list = products.slice(); // копия, чтобы не менять порядок в каталоге
   const q = s.apSearchQ.trim().toLowerCase();
   if (q) list = list.filter((p) => p.name.toLowerCase().includes(q) || String(p.id).includes(q));
   if (s.apStateFilter === 'active') list = list.filter((p) => !p.isArchived);
@@ -102,19 +125,26 @@ export function getAdminProductsView() {
   else if (s.apSort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   return { list, shown: list.length, total: products.length, active, archived, stateFilter: s.apStateFilter, sort: s.apSort };
 }
+
+// найти товар и перевести форму в режим правки
 export function loadProductForEdit(id) {
   const p = store.getProductById(id);
   if (!p) return { ok: false, error: 'Товар с ID ' + id + ' не найден — изменения не выполнены.' };
   store.setSession({ apfEditId: id });
   return { ok: true, product: p };
 }
+
+// вернуть форму в режим создания
 export function resetProductFormState() { store.setSession({ apfEditId: null }); }
 
+// текст ошибки сохранения каталога
 function catalogCommitError(res) {
   return res.reason === 'validation'
     ? 'Проверка целостности каталога не пройдена — изменения отменены'
     : 'Ошибка записи os_catalog: изменения не сохранены, прежние данные не тронуты';
 }
+
+// создать товар: ID выдаётся автоматически, nextProductId растёт
 export function createProduct({ name, category, priceRaw, emojiRaw }) {
   const cat = store.getCatalog();
   const nm = name.trim();
@@ -127,10 +157,12 @@ export function createProduct({ name, category, priceRaw, emojiRaw }) {
   const hue = catHue(category, cat.categories.indexOf(category));
   const p = { id, name: nm, category, price: pp.value, emoji, hue, desc: '', isArchived: false };
   const next = { ...cat, products: cat.products.concat([p]), nextProductId: id + 1 };
-  const res = store.commitCatalog(next);
+  const res = store.commitCatalog(next); // проверка → запись → память
   if (!res.ok) return { ok: false, error: catalogCommitError(res) };
   return { ok: true, product: p };
 }
+
+// правка товара: ID, hue, desc и признак архива сохраняются
 export function updateProduct(id, { name, category, priceRaw, emojiRaw }) {
   const cat = store.getCatalog();
   const old = store.getProductById(id);
@@ -144,8 +176,10 @@ export function updateProduct(id, { name, category, priceRaw, emojiRaw }) {
   const next = { ...cat, products: cat.products.map((p) => p.id === id ? { ...p, name: nm, category, price: pp.value, emoji } : p) };
   const res = store.commitCatalog(next);
   if (!res.ok) return { ok: false, error: catalogCommitError(res) };
-  return { ok: true, product: store.getProductById(id), oldPrice: old.price, inCart: store.getCart().some((i) => i.productId === id) };
+  return { ok: true, product: store.getProductById(id), oldPrice: old.price, inCart: store.getCart().some((i) => i.productId === id) }; // для тоста о пересчёте корзины
 }
+
+// архивировать / восстановить товар
 export function toggleArchive(id) {
   const cat = store.getCatalog();
   const p = store.getProductById(id);
@@ -156,35 +190,41 @@ export function toggleArchive(id) {
   if (!res.ok) return { ok: false, error: catalogCommitError(res) };
   return { ok: true, product: p, toArch, inCart: store.getCart().some((i) => i.productId === id) };
 }
-export function getDeleteRefs(id) { // ссылки проверяем в общем состоянии, без импорта cart/orders
+
+// есть ли ссылки на товар: проверяем общее состояние, без импорта cart/orders
+export function getDeleteRefs(id) {
   return {
     inCart: store.getCart().some((i) => i.productId === id),
     inOrders: store.getOrders().some((o) => o.items.some((it) => it.productId === id))
   };
 }
+
+// удалить товар навсегда, если на него нет ссылок
 export function deleteProduct(id) {
   const cat = store.getCatalog();
   const p = store.getProductById(id);
   if (!p) return { ok: false, error: 'Товар с ID ' + id + ' не найден' };
   const refs = getDeleteRefs(id);
-  if (refs.inCart || refs.inOrders) return { ok: false, error: 'ref', refs };
+  if (refs.inCart || refs.inOrders) return { ok: false, error: 'ref', refs }; // удаление запрещено — только архив
   const next = { ...cat, products: cat.products.filter((x) => x.id !== id) }; // nextProductId НЕ уменьшается
   const res = store.commitCatalog(next);
   if (!res.ok) return { ok: false, error: catalogCommitError(res) };
   if (store.getSession().apfEditId === id) resetProductFormState();
   return { ok: true, product: p, nextProductId: store.getCatalog().nextProductId };
 }
-export function recreateCatalog() { // явное пересоздание из products.json
+
+// явное пересоздание каталога из products.json (заказы и банк не трогаем)
+export function recreateCatalog() {
   const seed = store.getSeedProducts();
   if (!seed) return { ok: false, error: 'Нет исходных данных products.json — перечитайте каталог' };
-  let maxUsed = 0;
+  let maxUsed = 0; // максимальный ID, занятый заказами и корзиной
   for (const o of store.getOrders()) for (const it of o.items) if (Number.isSafeInteger(it.productId) && it.productId > maxUsed) maxUsed = it.productId;
   for (const it of store.getCart()) if (it.productId > maxUsed) maxUsed = it.productId;
   const seedMax = seed.reduce((m, p) => Math.max(m, p.id), 0);
   const fresh = {
     products: seed.map((p) => ({ ...p, isArchived: false })),
     categories: START_CATEGORIES.slice(),
-    nextProductId: Math.max(10, seedMax + 1, maxUsed + 1)
+    nextProductId: Math.max(10, seedMax + 1, maxUsed + 1) // занятые ID не переиспользуем
   };
   const res = store.commitCatalog(fresh);
   if (!res.ok) return { ok: false, error: catalogCommitError(res) };
@@ -193,6 +233,8 @@ export function recreateCatalog() { // явное пересоздание из 
 }
 
 // ---- админ: категории ----
+
+// строки списка категорий: цвет, количество товаров и сколько в архиве
 export function getCategoryRows() {
   const c = store.getCatalog();
   return c.categories.map((name, i) => {
@@ -200,6 +242,8 @@ export function getCategoryRows() {
     return { name, hue: catHue(name, i), count: all.length, arch: all.filter((p) => p.isArchived).length };
   });
 }
+
+// добавить категорию (дубли без учёта регистра отклоняются)
 export function addCategory(nameRaw) {
   const cat = store.getCatalog();
   const name = nameRaw.trim();
@@ -211,8 +255,14 @@ export function addCategory(nameRaw) {
   if (!res.ok) return { ok: false, error: catalogCommitError(res) };
   return { ok: true, name, count: store.getCatalog().categories.length };
 }
+
+// выбрать категорию для переименования
 export function startRename(name) { store.setSession({ acRenameTarget: name }); }
+
+// отменить переименование
 export function cancelRename() { store.setSession({ acRenameTarget: null }); }
+
+// переименовать категорию у всех товаров одной записью os_catalog
 export function renameCategory(nameRaw) {
   const cat = store.getCatalog();
   const old = store.getSession().acRenameTarget;
@@ -229,13 +279,15 @@ export function renameCategory(nameRaw) {
     return { ...p, category: name }; // включая архивные; старые заказы не трогаем
   });
   const next = { ...cat, categories: cat.categories.map((c) => c === old ? name : c), products: nextProducts };
-  const res = store.commitCatalog(next); // одна запись os_catalog: products + categories
+  const res = store.commitCatalog(next); // одна запись: products + categories
   if (!res.ok) return { ok: false, error: catalogCommitError(res) };
   const patch = { acRenameTarget: null };
-  if (store.getSession().selectedCategory === old) patch.selectedCategory = name;
+  if (store.getSession().selectedCategory === old) patch.selectedCategory = name; // фильтр покупателя следует за именем
   store.setSession(patch);
   return { ok: true, old, name, touched };
 }
+
+// удалить категорию только если в ней нет товаров (включая архивные)
 export function deleteCategory(name) {
   const cat = store.getCatalog();
   const count = cat.products.filter((p) => p.category === name).length;

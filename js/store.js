@@ -1,9 +1,10 @@
 // ===== store.js — единое состояние приложения: загрузка, чтение и подтверждённые изменения.
 // Изменение = подготовить → проверить → записать через storage → только потом заменить в памяти. =====
-import { KEYS, ALL_CATEGORY, START_CATEGORIES } from './constants.js';
-import { readRaw, readJSON, writeJSON } from './storage.js';
-import { isValidCatalog, isValidBank, isValidOrder, isValidOrderAdmin, safePicture } from './validators.js';
+import { KEYS, ALL_CATEGORY, START_CATEGORIES } from './constants.js';                        // ключи и стартовые значения
+import { readRaw, readJSON, writeJSON } from './storage.js';                                  // единственный доступ к localStorage
+import { isValidCatalog, isValidBank, isValidOrder, isValidOrderAdmin, safePicture } from './validators.js'; // проверки перед записью
 
+// постоянные данные приложения (восстанавливаются из localStorage)
 const state = {
   profile: null, isLoggedIn: false, isAdmin: false,      // доступ — временный, до перезагрузки
   catalog: null, catalogIssue: null, seedProducts: null,
@@ -22,23 +23,25 @@ const session = {
   gsiState: 'idle', gsiError: '', gsiInitId: ''
 };
 
-// ---- чтение ----
-export const getSession = () => session;
-export const getProfile = () => state.profile;
-export const isLoggedIn = () => state.isLoggedIn;
-export const isAdmin = () => state.isAdmin;
-export const getCatalog = () => state.catalog;
-export const getProducts = () => state.catalog ? state.catalog.products : [];
-export const getCatalogIssue = () => state.catalogIssue;
-export const getSeedProducts = () => state.seedProducts;
-export const getCart = () => state.cart;
-export const getOrders = () => state.orders;
-export const getOrdersIssue = () => state.ordersIssue;
-export const getBank = () => state.bank;
-export const getBankIssue = () => state.bankIssue;
-export const getOrderAdmin = () => state.orderAdmin;
-export const getOrderAdminIssue = () => state.orderAdminIssue;
-export const isFxOn = () => state.fxOn;
+// ---- чтение: геттеры ничего не создают и не меняют ----
+export const getSession = () => session;                                   // временная сессия интерфейса
+export const getProfile = () => state.profile;                             // профиль или null
+export const isLoggedIn = () => state.isLoggedIn;                          // выполнен ли вход
+export const isAdmin = () => state.isAdmin;                                // включён ли админ-режим
+export const getCatalog = () => state.catalog;                             // {products, categories, nextProductId}
+export const getProducts = () => state.catalog ? state.catalog.products : []; // товары, включая архивные
+export const getCatalogIssue = () => state.catalogIssue;                   // 'corrupt' или null
+export const getSeedProducts = () => state.seedProducts;                   // посев из products.json
+export const getCart = () => state.cart;                                   // [{productId, quantity}]
+export const getOrders = () => state.orders;                               // все заказы со снимками
+export const getOrdersIssue = () => state.ordersIssue;                     // повреждён ли os_orders
+export const getBank = () => state.bank;                                   // счета и операции
+export const getBankIssue = () => state.bankIssue;                         // 'corrupt' или null
+export const getOrderAdmin = () => state.orderAdmin;                       // стадии заказов
+export const getOrderAdminIssue = () => state.orderAdminIssue;             // повреждён ли os_order_admin
+export const isFxOn = () => state.fxOn;                                    // включены ли анимации
+
+// поиск товара по ID (здесь, чтобы cart/orders/admin не импортировали catalog)
 export function getProductById(id) {
   const list = getProducts();
   for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
@@ -46,14 +49,16 @@ export function getProductById(id) {
 }
 
 // ---- временные состояния ----
-export function setSession(patch) { Object.assign(session, patch); }
-export function setAuth(on) { state.isLoggedIn = !!on; }
-export function setAdmin(on) { state.isAdmin = !!on; }
-export function setSeedProducts(list) { state.seedProducts = list; }
-export function setCartMemory(list) { state.cart = list; } // только загрузка/санитизация
-export function setFx(on) { state.fxOn = !!on; writeJSON(KEYS.fx, state.fxOn); }
+export function setSession(patch) { Object.assign(session, patch); } // обновить фильтры/вкладки/drawer
+export function setAuth(on) { state.isLoggedIn = !!on; }             // вход/выход, в хранилище не пишется
+export function setAdmin(on) { state.isAdmin = !!on; }               // админ-режим, сбрасывается перезагрузкой
+export function setSeedProducts(list) { state.seedProducts = list; } // запомнить посев для пересоздания
+export function setCartMemory(list) { state.cart = list; }           // только загрузка/санитизация, без записи
+export function setFx(on) { state.fxOn = !!on; writeJSON(KEYS.fx, state.fxOn); } // эффекты сохраняются в os_fx
 
-// ---- загрузка ключей (вызывается явно из main) ----
+// ---- загрузка ключей: возвращают текст предупреждения или null ----
+
+// читает os_profile и нормализует поля (email в нижний регистр, аватар через safePicture)
 export function loadProfile() {
   const r = readJSON(KEYS.profile);
   if (!r.ok) return r.reason === 'access' ? 'Хранилище недоступно: os_profile' : 'Данные «os_profile» повреждены и не были изменены';
@@ -67,11 +72,13 @@ export function loadProfile() {
   }
   return null;
 }
+
+// читает заказы; при порче ставит ordersIssue и НЕ трогает сохранённые данные
 export function loadOrders() {
   state.ordersIssue = false; state.orders = [];
   const r = readRaw(KEYS.orders);
   if (!r.ok) { state.ordersIssue = true; return null; }
-  if (r.raw === null) return null;
+  if (r.raw === null) return null; // ключа нет — это не повреждение
   try {
     const o = JSON.parse(r.raw);
     if (!Array.isArray(o) || !o.every(isValidOrder)) throw new Error('schema');
@@ -81,7 +88,9 @@ export function loadOrders() {
     return 'os_orders повреждён — история и аналитика заблокированы, данные не изменены';
   }
 }
-export function loadBank() { // повреждённый банк НЕ заменяем стартовыми счетами
+
+// читает банк; повреждённый банк НЕ заменяем стартовыми счетами
+export function loadBank() {
   state.bank = null; state.bankIssue = null;
   const r = readRaw(KEYS.bank);
   if (!r.ok) { state.bankIssue = 'corrupt'; return; }
@@ -91,6 +100,8 @@ export function loadBank() { // повреждённый банк НЕ заме�
     if (isValidBank(b)) state.bank = b; else state.bankIssue = 'corrupt';
   } catch (e) { state.bankIssue = 'corrupt'; }
 }
+
+// читает стадии заказов; при порче блокирует их, запись не перезаписывается
 export function loadOrderAdmin() {
   state.orderAdminIssue = false; state.orderAdmin = [];
   const r = readRaw(KEYS.orderAdmin);
@@ -105,18 +116,24 @@ export function loadOrderAdmin() {
     return 'os_order_admin повреждён — стадии заблокированы, данные не перезаписаны';
   }
 }
+
+// читает настройку эффектов (по умолчанию включены)
 export function loadFx() {
   const r = readJSON(KEYS.fx);
   if (!r.ok) return 'Данные «os_fx» повреждены и не были изменены';
   if (!r.missing) state.fxOn = r.value !== false;
   return null;
 }
-export function loadCartRaw() { // корзина санитизируется в cart.js после готовности каталога
+
+// кладёт сырую корзину в память; корзина санитизируется в cart.js после готовности каталога
+export function loadCartRaw() {
   const r = readJSON(KEYS.cart);
   if (!r.ok) { state.cart = []; return r.reason === 'access' ? 'Хранилище недоступно: os_cart' : 'Данные «os_cart» повреждены и не были изменены'; }
   state.cart = (!r.missing && Array.isArray(r.value)) ? r.value : [];
   return null;
 }
+
+// общий запуск загрузки: профиль, заказы, банк, стадии, эффекты → список предупреждений
 export function loadInitialData() {
   const warnings = [];
   const w1 = loadProfile(); if (w1) warnings.push(w1);
@@ -128,6 +145,8 @@ export function loadInitialData() {
 }
 
 // ---- каталог: инициализация и подтверждённые изменения ----
+
+// загружает os_catalog или сеет его при отсутствии ключа; возвращает status/justSeeded/writeOk
 export function initCatalog() {
   state.catalogIssue = null;
   const r = readRaw(KEYS.catalog);
@@ -151,35 +170,49 @@ export function initCatalog() {
     return { status: 'ready', justSeeded: false };
   } catch (e) { state.catalogIssue = 'corrupt'; state.catalog = null; return { status: 'corrupt' }; }
 }
+
+// каталог: проверка → запись → замена в памяти
 export function commitCatalog(next) {
   if (!isValidCatalog(next)) return { ok: false, reason: 'validation' };
   if (!writeJSON(KEYS.catalog, next).ok) return { ok: false, reason: 'write' };
   state.catalog = next; state.catalogIssue = null; return { ok: true };
 }
+
+// корзина: сначала запись, потом память
 export function commitCart(next) {
   if (!writeJSON(KEYS.cart, next).ok) return { ok: false };
   state.cart = next; return { ok: true };
 }
+
+// заказы: проверка каждого заказа → запись → память
 export function commitOrders(next) {
   if (!Array.isArray(next) || !next.every(isValidOrder)) return { ok: false, reason: 'validation' };
   if (!writeJSON(KEYS.orders, next).ok) return { ok: false, reason: 'write' };
   state.orders = next; state.ordersIssue = false; return { ok: true };
 }
+
+// банк: проверка целостности → запись → память (при ошибке счета не меняются)
 export function commitBank(next) {
   if (!isValidBank(next)) return { ok: false, reason: 'validation' };
   if (!writeJSON(KEYS.bank, next).ok) return { ok: false, reason: 'write' };
   state.bank = next; state.bankIssue = null; return { ok: true };
 }
+
+// стадии заказов: проверка → запись → память
 export function commitOrderAdmin(next) {
   if (!isValidOrderAdmin(next)) return { ok: false, reason: 'validation' };
   if (!writeJSON(KEYS.orderAdmin, next).ok) return { ok: false, reason: 'write' };
   state.orderAdmin = next; state.orderAdminIssue = false; return { ok: true };
 }
+
+// профиль: запись → память (используется при регистрации/создании через Google)
 export function commitProfile(p) {
   if (!writeJSON(KEYS.profile, p).ok) return { ok: false };
   state.profile = p; return { ok: true };
 }
-export function linkProfile(p) { // привязка Google: вход выполняется даже при ошибке записи
+
+// привязка Google: вход выполняется даже при ошибке записи
+export function linkProfile(p) {
   const ok = writeJSON(KEYS.profile, p).ok;
   state.profile = p; return { ok };
 }
